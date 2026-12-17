@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Pickcut • A2-OZOLL</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f0f0e9;background:#101213;font:15px/1.5 'Segoe UI',sans-serif;--lime:#c0fc77}main{max-width:1480px;margin:auto;padding:28px 4vw 55px}
+header,nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:20px;border-bottom:1px solid #35383a}small,b,aside span,output{font:600 12px/1.4 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}b{color:var(--lime)}h1,h2{font-weight:600;line-height:1.12;letter-spacing:-.045em;margin:0}h1{font-size:clamp(36px,4vw,66px)}h2{font-size:25px;margin-bottom:12px}p{color:#b0b5b6;margin:9px 0 19px;max-width:64ch}
+section{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(335px,1fr);gap:4vw;margin-top:32px}button,label,a{border:1px solid #46494b;background:#1c1f21;color:inherit;font:600 14px 'Segoe UI',sans-serif;padding:11px 14px;border-radius:7px;text-decoration:none;cursor:pointer}button:hover,label:hover,a:hover{border-color:var(--lime)}button:disabled{opacity:.46;cursor:default}.go{background:var(--lime);color:#121915;border-color:var(--lime)}#grid{position:relative;margin:18px 0 12px}#sheet{width:100%;display:block}#hot{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr)}#hot button{background:none;border:none;border-radius:0}#hot button:hover,#hot button:focus,#hot button.on{box-shadow:inset 0 0 0 3px var(--lime)}
+aside{margin-top:4px;min-width:0}video{width:100%;max-height:39vh;background:#070808;margin-bottom:10px}textarea{padding:14px;background:#090b0d;border:1px solid #404245;font:14px/1.56 Consolas,monospace;color:#eef1e9;width:100%;min-height:170px;resize:vertical;border-radius:6px;display:block;margin:12px 0}#status{min-height:23px;display:block;color:var(--lime);margin:12px 0;overflow-wrap:anywhere}details{margin-top:15px;color:#a9b0b3}summary{cursor:pointer}input{max-width:100%}output{color:#bac0c1;margin-left:auto}hr{border:0;border-top:1px solid #3a4041;margin:25px 0}svg{vertical-align:middle;margin-right:9px}
+@media(max-width:850px){section{display:block}aside{margin-top:34px}main{padding:19px 5%}#grid{margin-inline:-3%}}
+</style>
+<main><header><small><svg width="24" height="24" viewBox="0 0 216 216" aria-hidden="true"><path d="M17 16 C60 32 142 58 178 91 C207 117 205 150 183 174 C164 195 135 204 113 190 C94 178 87 156 73 146 C62 139 54 142 47 149 Q35 162 28 148 C20 132 17 75 17 16 Z" fill="#F1EFE8"/></svg>A2-OZOLL &nbsp; / &nbsp; PICKCUT</small><b id="duration"></b></header>
+<section><div><h1>Find the payoff.</h1>
+<p>Each frame is a moment in your recording. Pick a frame to start a cut in seconds. Your footage stays on this device.</p>
+<nav><button id="copy" class="go">Copy AI prompt</button><a id="download" download="frames.jpg">Save frame sheet</a></nav>
+<div id="grid"><img id="sheet" alt="Chronological sheet of sampled frames, each labeled in seconds" src="data:image/jpeg;base64,__SHEET__"><div id="hot"></div></div>
+<small>Motion + evenly spaced samples &nbsp; / &nbsp; Source timecode</small>
+<details id="help"><summary>How to use an AI editor</summary><p>Check the sheet for anything private first. Give a vision model only the JPG and prompt. Paste its JSON on the right. It sees samples, so always review the cut points yourself. You can also work entirely by hand.</p><textarea id="ask" aria-label="AI prompt" readonly></textarea></details></div>
+<aside><h2>Review the cut</h2><p>Open the original recording for scrubbing and preview. Drop it here or choose the file.</p>
+<video id="v" controls muted playsinline hidden></video>
+<div class="bar"><label for="movie">Open recording</label><input type="file" id="movie" hidden accept="video/*"><output id="clock">No file open</output></div>
+<hr><div class="bar"><button id="mark">Mark in</button><button id="end">Mark out</button><button id="add">Add shot</button><output id="span"></output></div>
+<textarea id="cuts" aria-label="Editable cut list" spellcheck="false"></textarea>
+<nav><button id="save" class="go">Save cuts.json</button><button id="play">Preview sequence</button><button id="undo">Undo</button></nav>
+<div id="status" role="status"></div><details><summary>Make the MP4</summary><p>Save your cuts, then open Render.cmd and choose the original video and JSON. A portrait render fits all the gameplay and adds the captions. The source layout keeps the video alone. Both are silent. The preview above shows timing only.</p></details></aside></section></main>
+<script>
+"use strict";
+const m=__DATA__, $=id=>document.getElementById(id), v=$("v"), cuts=$("cuts"), statusEl=$("status"), say=t=>statusEl.textContent=t;
+let start=0, stop=Math.min(2,m.duration), current=0, previous=[], url, running=0, ready=false;
+$("duration").textContent=m.duration.toFixed(2)+" s   /   "+m.times.length+" frames";
+$("download").href=$("sheet").src;$("ask").value=m.ask;
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(m.ask);$("copy").textContent="Prompt copied"}catch{$("help").open=true;$("ask").select();say("Press Ctrl+C to copy the highlighted prompt.")}};
+const fmt=n=>+n.toFixed(3), clock=()=>{$("span").textContent=fmt(start)+" - "+fmt(stop)+" s"};
+function halt(){running++;v.pause();$("play").textContent="Preview sequence"}
+m.times.forEach((t,i)=>{const b=document.createElement("button");b.title=t+" seconds";b.ariaLabel="Start at "+t+" seconds";
+b.onclick=()=>{halt();current=start=t;stop=Math.min(t+2,m.duration);clock();if(ready)v.currentTime=t;else $("clock").textContent=fmt(t)+" s";document.querySelectorAll("#hot button").forEach(x=>x.classList.toggle("on",x===b))};$("hot").append(b)});
+async function load(file){if(!file)return;halt();ready=false;v.hidden=true;if(url)URL.revokeObjectURL(url);
+url=URL.createObjectURL(file);v.src=url;v.onloadedmetadata=()=>{if(Math.abs(v.duration-m.duration)>0.5){say("That file has a different duration. Choose the original recording.");return}ready=true;v.hidden=false;v.currentTime=current;say("Preview loaded. The final render checks the source ID.")};v.onerror=()=>say("Browser cannot play this file. The CLI can still render it.")}
+$("movie").onchange=e=>load(e.target.files[0]);document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+v.ontimeupdate=()=>{current=fmt(v.currentTime);$("clock").textContent=current.toFixed(2)+" s"};
+function read(){let p=JSON.parse(cuts.value);if(p.id!==m.id||!Array.isArray(p.cuts)||p.cuts.length>24)throw Error("Use this recording's ID and at most 24 cuts.");
+let last=0,total=0;for(const r of p.cuts){if(!r||!Number.isFinite(r.start)||!Number.isFinite(r.end)||r.start<last||r.end-r.start<.25||r.end>m.duration)throw Error("Check order, overlaps and bounds. Minimum 0.25 s.");last=r.end;total+=r.end-r.start;
+let line=r.line??"";if(typeof line!=="string"||!/^[\x20-\x7E]{0,54}$/.test(line)||line.split(" ").some(w=>w.length>20))throw Error("Use short plain captions. Maximum 54 ASCII characters.");}
+if(total>90)throw Error("Maximum 90 seconds.");return p}
+function act(f){return ()=>{try{f(read())}catch(e){say(e.message)}}}
+function write(p){previous.push(cuts.value);cuts.value=JSON.stringify(p,null,2);cuts.oninput()}
+cuts.oninput=act(p=>say(p.cuts.length+" shots  /  "+p.cuts.reduce((n,x)=>n+x.end-x.start,0).toFixed(2)+" s"));
+$("mark").onclick=()=>{start=current;clock()};$("end").onclick=()=>{stop=current;clock()};
+$("add").onclick=act(p=>{if(start<(p.cuts.at(-1)?.end||0)||stop-start<.25||stop>m.duration||p.cuts.length>=24)return say("Choose a later range of at least 0.25 s.");p.cuts.push({start:fmt(start),end:fmt(stop),line:""});write(p)});
+$("undo").onclick=()=>{if(previous.length){cuts.value=previous.pop();cuts.oninput()}};
+$("save").onclick=act(p=>{if(!p.cuts.length)return say("Add a shot first.");let u=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="cuts.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)});
+$("play").onclick=act(p=>{if($("play").textContent==="Stop"){halt();return}if(!ready||!p.cuts.length)return say("Open your recording and add at least one shot first.");halt();const n=running;let i=0;$("play").textContent="Stop";
+function next(){if(n!==running)return;if(i>=p.cuts.length){halt();cuts.oninput();return}const r=p.cuts[i++];say(r.line||"Shot "+i);v.currentTime=r.start;v.play().then(()=>requestAnimationFrame(tick)).catch(()=>{if(n===running){halt();say("Use the native player to check this clip.")}});
+function tick(){if(n!==running)return;if(v.currentTime>=r.end-.015||v.ended)next();else if(v.paused)halt();else requestAnimationFrame(tick)}}next()});
+cuts.value=JSON.stringify({id:m.id,cuts:[]},null,2);cuts.oninput();clock();
+</script></html>
