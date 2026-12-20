@@ -2,6 +2,12 @@
 
 Keep the gameplay on screen and **zoom in on the score** the instant it changes. Make a vertical clip from a screen recording with Codex, Claude Code or a small JSON file.
 
+Give your coding assistant [this guide](START.md) and a local recording. Paste the line below with the file attached or named in your project.
+
+> Use https://github.com/RamiNoodle733/pickcut/blob/main/START.md to cut the closest finish from this recording. Give me a moment to guess who won, then zoom in on the score. Return a vertical MP4.
+
+The assistant chooses the timing and framing. The guide works locally with Python, FFmpeg, ffprobe and an agent that can inspect frames. It produces a silent clip and a frame sheet.
+
 ![A counting game and its vertical edit play side by side. Watch the timer turn into a close-up of the correct answer.](example/demo.gif)
 
 **[Download Pickcut](https://github.com/RamiNoodle733/pickcut/releases/latest/download/pickcut-for-agents.zip)** · [See the prompt in action](PLAYBOOK.md) · [Get the finished MP4](example/Answer.mp4)
