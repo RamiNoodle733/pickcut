@@ -18,3 +18,5 @@ Both boxes use fractions of the entire source [left,top,width,height]. Focus fra
 5. Check the actual output with `python -B scripts/reframe.py preview "input.mp4" "work/cuts.json" "work/compare.jpg" --clip "work/clip.mp4"`. Look at the middle of every cut. Verify the ending and any risky boundary with zoom.py on the output. If the tiny answer is unreadable or wrong, adjust the rectangles and render to a new filename. Return links to the MP4, cuts and comparison. State what the edit shows and whether it was visually checked. Original audio is removed. No automatic publishing.
 
 For many videos, `python -B scripts/library.py ingest "raw" "library"` caches boards by source ID. Reuse those boards and use reframe.py for each edit with detail boxes. Keep originals, boards, skips and finished edits separate.
+
+If the user would rather draw the boxes themselves, point them to scripts/Bridge.html. It takes frames.json from step 1 and the recording, and saves a cuts.json that reframe.py accepts.

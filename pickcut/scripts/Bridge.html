@@ -1,0 +1,523 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Bridge · A2-OZOLL</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:#eeeee8;color:#17191a;margin:0;font:16px/1.45 "Segoe UI",sans-serif;--blue:#224bd6;--pale:#c4d1f9;--rule:#a2a4a0;--bad:#9b361c;--hatch:repeating-linear-gradient(135deg,#b9bbb5 0 1px,transparent 1px 6px)}
+main{margin:auto;max-width:1220px;padding:24px 5% 65px}
+header,nav,.row{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:18px}
+header svg{vertical-align:middle;margin-right:9px}
+small,.mono,output{font:600 12px/1.45 Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}header small{letter-spacing:.15em}
+h1,h2,h3{font-weight:650;line-height:1.1}h1{letter-spacing:-.06em;font-size:clamp(42px,5.4vw,76px);line-height:1;margin:12px 0 18px;max-width:12ch}
+h2{font-size:30px;letter-spacing:-.04em;margin:0 0 6px;display:flex;gap:12px;align-items:baseline}h2 i,.first i{font:600 24px/1 Consolas,monospace;letter-spacing:0;color:var(--blue)}.first{display:flex;gap:12px;align-items:baseline}h3{font-size:16px;letter-spacing:-.01em;margin:0 0 4px}
+p{max-width:60ch;margin:6px 0 12px;color:#505455}p.say{color:#17191a}.note{font-size:14px;color:#484d4e}.bad{color:var(--bad)!important}
+button{font:600 14px "Segoe UI",sans-serif;background:transparent;color:inherit;border:1px solid #969a96;border-radius:7px;padding:10px 15px;cursor:pointer}
+button:hover:not(:disabled){outline:2px solid var(--blue)}button:disabled{opacity:.42;cursor:default}.primary{background:#151718;color:#fff;border-color:#151718}
+:focus-visible{outline:3px solid var(--blue)!important;outline-offset:2px}
+input[type=text],textarea{font:inherit;color:#202224;background:#fbfbfa;border:1px solid #969a96;border-radius:6px;padding:8px 10px}input.num{width:104px;font:600 16px Consolas,monospace}input[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+#steps{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:0 0 40px;padding:0;border-bottom:1px solid var(--rule)}
+#steps a{display:block;color:inherit;text-decoration:none;padding:13px 14px 14px 0;height:100%;font-weight:600;font-size:15px}#steps a:hover span:first-child{text-decoration:underline}#steps i{font:600 14px Consolas,monospace;color:var(--blue);margin-right:9px}#steps .st{display:block;font-weight:400;font-size:14px;color:#505455}
+.top{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:end}.kpi{font-size:clamp(48px,5.4vw,78px);font-weight:600;letter-spacing:-.055em;line-height:1.15}
+aside{padding:24px 28px;background:#171b20;color:#fafaf4;border-radius:14px}aside p{font-size:15px;color:#d9ddde;margin-bottom:0}aside small{color:#bac9ff}#badge,#range{color:var(--blue)}#msg:not(:empty){margin:16px 0 0}
+figure{margin:28px 0 18px;padding:24px;background:#fff;border-radius:12px}figure .row{justify-content:space-between}
+#chart{display:flex;height:224px;gap:5px;margin:30px 0 0;border-bottom:2px solid #141719;background:repeating-linear-gradient(to bottom,#e8eae7 0,#e8eae7 1px,transparent 1px,transparent 25%)}
+#chart button{position:relative;flex:1;min-width:0;padding:0;border:0;border-radius:0;background:none}#chart button:hover{outline:none}
+#chart .fill,#chart .lost{position:absolute;left:0;right:0}#chart .fill{bottom:0;background:var(--pale);border-radius:4px 4px 0 0;min-height:2px}#chart button:hover .fill{background:#9db1f2}#chart .active .fill{background:var(--blue)!important;border-radius:0}
+#chart .lost{display:none;border:1.5px dashed var(--blue);border-bottom:0;border-radius:4px 4px 0 0}#chart .active .lost{display:block}
+#chart .pct{position:absolute;left:0;width:100%;padding-bottom:4px;text-align:center;font:600 13px Consolas,monospace;color:#142365}
+#ticks{display:flex;gap:5px;padding-top:7px}#ticks div{flex:1;width:0;text-align:center;font:13px Consolas,monospace;color:#595d5d}
+.chosen{display:flex;justify-content:space-between;gap:8px 30px;align-items:start;flex-wrap:wrap}.chosen p{margin-bottom:0}
+.work{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:44px;margin-top:46px;border-top:1px solid var(--rule);padding-top:30px;align-items:start}
+.viewer{position:sticky;top:18px}.screen{background:#171b20;border-radius:10px;overflow:hidden;color:#d9ddde}video{display:block;width:100%;max-height:52vh;background:#171b20}video.warming{opacity:0}
+.blank{aspect-ratio:16/9;padding:28px;display:flex;flex-direction:column;justify-content:end}.blank p{color:#d9ddde;margin:4px 0 0}.blank b{font-size:20px;color:#fafaf4;font-weight:600}
+.clock{display:grid;grid-template-columns:1fr 1fr;margin:14px 0;border-block:1px solid var(--rule)}.clock div{padding:9px 0}.clock div+div{border-left:1px solid var(--rule);padding-left:16px}.clock strong,.pick strong{display:block;font:600 21px/1.3 Consolas,monospace;letter-spacing:-.02em}
+#s4{margin-top:46px;border-top:1px solid var(--rule);padding-top:30px}.last{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:0 44px;grid-template-rows:auto 1fr}.file{grid-column:2;grid-row:1/3}section.step+section.step{margin-top:38px;border-top:1px solid var(--rule);padding-top:26px}.part{margin-top:20px}.part>.row{margin:8px 0}
+label.field{display:block;font-weight:600;font-size:14px}label.field input{display:block;margin-top:4px}.unit{font-weight:400;color:#505455}
+#line{position:relative;height:62px;margin:44px 0 30px;border-radius:5px;background:var(--hatch),#e3e4dd;cursor:crosshair;touch-action:none;user-select:none}
+#line>div{position:absolute;top:0;bottom:0}#line.unknown{background:#dfe1da}#have{background:#fff}#clipband{background:rgba(34,75,214,.24);border-inline:2px solid var(--blue)}.edge{width:0;border-left:1px solid #17191a}#pin{width:0}#pin:before{content:"";position:absolute;left:-1.5px;width:3px;top:-5px;bottom:-5px;background:#17191a}#pin:after{content:"";position:absolute;left:-7px;top:-12px;width:14px;height:14px;border-radius:50%;background:#17191a}#head{width:0;border-left:2px dotted var(--blue)}
+#line .t{bottom:auto;top:-28px;transform:translateX(-50%);font:600 12px Consolas,monospace;white-space:nowrap}#line .t.r{top:auto;bottom:-24px;color:var(--blue)}
+.rail{display:flex;justify-content:space-between;font-size:13px;color:#484d4e;gap:4px 14px;flex-wrap:wrap}.key{display:inline-block;width:15px;height:11px;margin-right:6px;border:1px solid #969a96;vertical-align:-1px}.key.h{background:#fff}.key.m{background:var(--hatch),#e3e4dd}.key.c{background:rgba(34,75,214,.24);border-color:var(--blue)}
+.pick{display:grid;grid-template-columns:1fr 1fr auto;gap:4px 18px;background:#fff;border-radius:10px;padding:15px 18px;margin:18px 0 12px}.pick strong{font-size:17px}.pick strong span{white-space:nowrap}
+.why{border-left:3px solid var(--bad);padding:2px 0 2px 14px;margin:14px 0}.why p{color:var(--bad);margin:4px 0}#why p:first-child{font-weight:650}.why button{margin:6px 0 4px}
+#caption,#caption2{width:100%;display:block;margin-top:4px}#second{margin-top:14px}#json{font:14px/1.5 Consolas,monospace;background:#fff;border-radius:10px;padding:15px 18px;margin:8px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:60px}#json.off{color:#505455;font-family:"Segoe UI",sans-serif}
+.hand{border-top:1px solid var(--rule);margin-top:48px;padding-top:26px}.hand h2{display:block}textarea{width:100%;font:15px/1.48 "Segoe UI";min-height:180px;margin-top:10px;background:#fff}details{margin-top:14px}summary{cursor:pointer;font-weight:600}footer{border-top:1px solid #b0b4af;padding-top:4px;margin-top:34px}
+#sf{margin-top:46px;border-top:1px solid var(--rule);padding-top:30px}
+.bench{--ratio:1.7778;--sh:clamp(210px,calc(100vh - 268px),540px);--pw:calc((var(--sh) + 92px)*.5625);margin:18px calc(50% - min(48vw,740px)) 0;padding:16px 18px 18px;background:#171b20;color:#fafaf4;border-radius:14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.card{display:flex;align-items:center;gap:4px 12px;min-height:54px;padding:7px 12px;border:1px solid #3c444d;border-radius:9px;font-size:14px;color:#c9cfd2}.card.on{border-color:#bac9ff;box-shadow:0 0 0 1px #bac9ff}
+.card button:first-child{border:0;padding:4px 0;color:#fafaf4;font-size:15px;white-space:nowrap}.card span{flex:1;line-height:1.3}.card .drop{padding:5px 10px;font-size:13px;border-color:#59626b}.sw{display:inline-block;width:17px;height:12px;margin-right:9px;border:2px solid #fff;vertical-align:-1px}.sw.g{border-color:#b8fa61}
+#hint{max-width:none;min-height:24px;margin:12px 0;font-weight:600;color:#fafaf4}.two{display:flex;gap:24px;justify-content:center;align-items:start}
+#stage{position:relative;width:min(calc(var(--sh)*var(--ratio)),calc(min(96vw,1480px) - 62px - var(--pw)));aspect-ratio:var(--ratio);background:#000;user-select:none;-webkit-user-select:none}#film{position:absolute;inset:0;height:100%;max-height:none;background:#000}#boxes{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+.bx{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 3px rgba(10,12,14,.75);pointer-events:none}.bx.g{outline-color:#b8fa61}.bx.on{pointer-events:auto;cursor:move}
+.bx b{position:absolute;left:-2px;bottom:calc(100% + 3px);padding:0 6px;background:#fff;color:#171b20;font:600 12px/18px "Segoe UI",sans-serif;white-space:nowrap;pointer-events:none}.bx.on b{bottom:calc(100% + 17px)}.bx.g b{background:#b8fa61}.bx.low b{bottom:auto;top:calc(100% + 3px)}.bx.on.low b{top:calc(100% + 17px)}.bx.in b{bottom:auto!important;top:6px!important;left:16px}
+.bx i{display:none;position:absolute;width:12px;height:12px;background:#fff;border:2px solid #171b20}.bx.g i{background:#b8fa61}.bx.on i{display:block}.bx [data-grip*=n]{top:-13px}.bx [data-grip*=s]{bottom:-13px}.bx [data-grip*=w]{left:-13px}.bx [data-grip*=e]{right:-13px}
+.bx [data-grip=n],.bx [data-grip=s]{left:calc(50% - 6px);cursor:ns-resize}.bx [data-grip=w],.bx [data-grip=e]{top:calc(50% - 6px);cursor:ew-resize}.bx [data-grip=nw],.bx [data-grip=se]{cursor:nwse-resize}.bx [data-grip=ne],.bx [data-grip=sw]{cursor:nesw-resize}.bx.slim [data-grip=n],.bx.slim [data-grip=s],.bx.flat [data-grip=w],.bx.flat [data-grip=e]{display:none}
+#parts{display:flex;height:19px;margin:12px 8px 0;border-radius:4px;overflow:hidden;font:600 12px/19px "Segoe UI",sans-serif;text-align:center;white-space:nowrap}#parts span{overflow:hidden;background:#3a434d;color:#e6eaec}#parts span+span{background:#b8fa61;color:#171b20}
+#scrub{display:block;width:100%;margin:5px 0 9px;accent-color:#bac9ff}#stage~.row button,.card button{border-color:#59626b}#filmTime{min-width:86px;text-align:center;color:#bac9ff;font-size:15px;letter-spacing:0}.bench #reveal{margin-left:auto;background:#fafaf4;color:#171b20;border-color:#fafaf4}
+.phone{width:var(--pw);flex:none}.phone canvas{display:block;width:100%;border-radius:10px;background:#0b0e11}.phone p{margin:8px 0 0;font-size:14px;color:#c9cfd2;text-align:center}.bench :focus-visible{outline-color:#bac9ff!important}
+@media(max-width:900px){.work,.last{display:block}.viewer{top:0;z-index:3;background:#eeeee8;padding:10px 0 2px;margin-bottom:26px;border-bottom:1px solid var(--rule)}.viewer.empty{display:none}video{max-height:27vh}.clock{margin:8px 0}.clock div{padding:5px 0}.clock strong{font-size:17px}.viewer .row{margin-bottom:8px}.viewer .note{display:none}.viewer:not(.empty)~div .step{scroll-margin-top:calc(27vh + 130px)}#s4{margin-top:38px;padding-top:26px}}
+@media(max-width:770px){main{padding:18px 4% 42px}.top{display:block}aside{padding:17px;margin-top:20px}#steps{grid-template-columns:1fr 1fr;margin-bottom:28px}#steps a{padding:9px 8px 9px 0}figure{padding:14px 12px;margin-top:18px}#chart{height:158px;gap:2px}#ticks{gap:2px}#ticks div,#chart .pct{font-size:10px}#chart button:not(.active) .pct{visibility:hidden}#chart .active .pct{font-size:13px}small,output{font-size:11px}button{font-size:13px;padding:10px 12px}h2{font-size:26px}.work{margin-top:30px;padding-top:24px}.pick{grid-template-columns:1fr;gap:10px;padding:14px}.pick strong{font-size:18px}#line .t{font-size:11px}}
+@media(max-width:900px){.two{display:block}#stage{width:min(100%,calc(52vh*var(--ratio)));margin:auto}.phone{width:min(250px,70%);margin:18px auto 0}.bench #reveal{margin-left:0}}
+@media(max-width:770px){.cards{grid-template-columns:1fr;gap:7px}.bench{padding:12px 12px 16px}#sf{margin-top:38px;padding-top:26px}}
+@media(pointer:coarse){.bx i:after{content:"";position:absolute;inset:-10px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<main><header><small><svg width="27" height="27" viewBox="0 0 216 216" aria-hidden="true"><path d="M17 16 C60 32 142 58 178 91 C207 117 205 150 183 174 C164 195 135 204 113 190 C94 178 87 156 73 146 C62 139 54 142 47 149 Q35 162 28 148 C20 132 17 75 17 16 Z" fill="#181919"/></svg>A2-OZOLL &nbsp;/&nbsp; BRIDGE</small>
+<nav><button id="import" class="primary">Open Roblox CSV</button><input id="csv" hidden type="file" accept=".csv,text/csv"><button id="reset">Reset</button></nav></header>
+<ol id="steps"><li><a href="#s1"><span><i>1</i>Where players left</span><span class="st" id="st1"></span></a></li><li><a href="#s2"><span><i>2</i>Line up the recording</span><span class="st" id="st2"></span></a></li><li><a href="#s3"><span><i>3</i>Mark the moment</span><span class="st" id="st3"></span></a></li><li><a href="#sf"><span><i>4</i>Frame it for a phone</span><span class="st" id="stf"></span></a></li><li><a href="#s4"><span><i>5</i>Save cuts.json</span><span class="st" id="st4"></span></a></li></ol>
+
+<section id="s1"><div class="top"><div><div class="first"><i>1</i><small id="badge"></small></div><h1>Where did players leave?</h1><p id="summary"></p></div><aside><small>Largest drop in the first five minutes</small><div class="kpi" id="worst"></div><p id="loss"></p></aside></div>
+<p id="msg" class="bad" role="alert"></p>
+<figure><div class="row"><small>New players still playing</small><output id="range"></output></div><div id="chart" role="group" aria-label="Share of new players remaining by timestamp. Choose a bar to inspect the 30 seconds before it."></div><div id="ticks" aria-hidden="true"></div></figure>
+<div class="chosen"><div><h3 id="choice"></h3><p id="explain"></p></div><button id="back">Back to the largest loss</button></div></section>
+
+<div class="work"><div class="viewer empty" id="viewer"><div class="screen"><video id="video" controls muted hidden playsinline></video><div class="blank" id="blank"><b>No recording open</b><p id="blankNote">Step 2 opens it here. It plays from your disk and stays on this device.</p></div></div>
+<div class="clock"><div><small>In the recording</small><strong id="nowRec">-</strong></div><div><small>Since join</small><strong id="nowJoin">-</strong></div></div>
+<div class="row"><button id="prev">Back 1 frame</button><button id="next">Forward 1 frame</button><button id="play">Play the clip</button></div><p class="note" id="frameNote"></p></div>
+
+<div><section class="step" id="s2"><h2><i>2</i>Line up the recording</h2>
+<div class="part"><h3>Recording sheet</h3><p>Make it with Pickcut’s Start.cmd. It writes frames.json into a folder beside your recording that ends in .pickcut. The recording’s ID and length come only from that file.</p><div class="row"><button id="pickSheet">Choose frames.json</button><input id="sheet" type="file" accept=".json,application/json" hidden></div><p class="say" id="sheetNote" role="status"></p></div>
+<div class="part"><h3>Recording</h3><p>Open the same recording to find the moments by eye. You can save without it.</p><div class="row"><button id="attach">Open recording</button><button id="detach" hidden>Close recording</button><input id="media" type="file" accept="video/*,.mkv" hidden></div><p class="say" id="videoNote" role="status"></p></div>
+<div class="part"><h3>Join offset</h3><p id="offsetHelp">The second of the recording at which the player joined. Use a minus sign if the recording started after the join.</p><div class="row"><input class="num" type="text" inputmode="text" autocomplete="off" id="offset" value="0" aria-label="Join offset in seconds" aria-describedby="offsetHelp offsetSays"><span class="unit">s</span><button id="joinHere">Player joins at this frame</button></div><p class="say" id="offsetSays" role="status"></p></div></section>
+
+<section class="step" id="s3"><h2><i>3</i>Mark the moment</h2><p id="cover"></p>
+<div id="line" role="slider" tabindex="0" aria-label="Mark, in time since join. Arrow keys move it a tenth of a second, Page Up and Page Down one second."></div>
+<div class="rail"><span>Top row: since join. <span style="color:var(--blue)">Bottom row: in the recording.</span></span><span><i class="key h"></i>recorded &nbsp;<i class="key m"></i>missing &nbsp;<i class="key c"></i>clip</span></div>
+<div class="part"><div class="row" style="align-items:end"><label class="field">Mark, since join<input class="num" type="text" autocomplete="off" id="mark"></label><label class="field">Before it<input class="num" style="width:78px" type="text" autocomplete="off" id="lead" value="2"></label><label class="field">After it<input class="num" style="width:78px" type="text" autocomplete="off" id="tail" value="4"></label><button id="markHere">Mark this frame</button></div><p class="note" id="markNote"></p></div>
+<div class="pick"><div><small>In the recording</small><strong id="selRec"></strong></div><div><small>Since join</small><strong id="selJoin"></strong></div><div><small>Length</small><strong id="selLen"></strong></div></div>
+<div class="why" id="clipWhy" hidden><div id="clipSays" role="status"></div><button id="fix"></button></div></section></div></div>
+
+<section id="sf"><h2><i>4</i>Frame it for a phone</h2><p id="frameSays"></p><div class="why" id="frameWhy" hidden></div>
+<div class="bench" id="bench" hidden><div class="cards" role="group" aria-label="The boxes">
+<div class="card"><button id="pickAction"><i class="sw"></i>Action</button><span id="sayAction"></span><button class="drop" id="dropAction" aria-label="Remove the action box">Remove</button></div>
+<div class="card"><button id="pickScore"><i class="sw g"></i>Score</button><span id="sayScore"></span><button class="drop" id="dropScore" aria-label="Remove the score box">Remove</button></div>
+<div class="card"><button id="pickAnswer"><i class="sw g"></i>Answer</button><span id="sayAnswer"></span><button class="drop" id="dropAnswer" aria-label="Remove the answer">Remove</button></div></div>
+<p id="hint" role="status"></p>
+<div class="two"><div><div id="stage"><video id="film" muted playsinline></video><div id="boxes" tabindex="0" role="group" aria-label="Boxes on the picture. Arrow keys move the chosen box. Shift and an arrow key change its size."></div></div>
+<div id="parts" aria-hidden="true"><span></span><span></span></div><input type="range" id="scrub" aria-label="Frame of the clip">
+<div class="row"><button id="filmPrev">Back 1 frame</button><button id="filmNext">Forward 1 frame</button><button id="filmPlay">Play the clip</button><output id="filmTime"></output><button id="reveal"></button></div></div>
+<div class="phone"><canvas id="portrait" width="1080" height="1920" role="img" aria-label="Portrait result for this frame"></canvas><p id="phoneSays"></p></div></div></div></section>
+
+<section class="step" id="s4"><h2><i>5</i>Save cuts.json</h2><div class="last"><div class="part"><label class="field" for="caption">Caption <span class="unit">(optional, used by Pickcut’s portrait render)</span></label><input type="text" autocomplete="off" id="caption" aria-describedby="capNote why"><p class="note" id="capNote" role="status"></p>
+<div id="second" hidden><label class="field" for="caption2">Caption once the answer appears <span class="unit">(optional, otherwise the same)</span></label><input type="text" autocomplete="off" id="caption2" aria-describedby="capNote2 why"><p class="note" id="capNote2" role="status"></p></div></div>
+<div class="part file"><h3>What will be saved</h3><pre id="json" tabindex="0" aria-label="Contents of cuts.json"></pre></div>
+<div><div class="why" id="why"></div><p class="note" id="preview"></p><button id="save" class="primary">Save cuts.json</button><p class="say" id="saved" role="status"></p></div></div></section>
+
+<section class="hand"><h2>Also here: one experiment to test</h2><p>Copy only the numbers and your question for your AI. The game ID, file names, recording and original CSV stay here.</p><button id="copy">Copy experiment prompt</button>
+<details id="details"><summary>Read or edit the prompt</summary><textarea id="prompt" aria-label="Experiment prompt"></textarea></details></section>
+<footer><details><summary>Where do I get this CSV?</summary><p>In Roblox Creator Hub, open your experience, choose Analytics, then Engagement. In “New user first session retention”, use More options, then Download CSV. Use the total curve with 30-second intervals and no extra breakdowns. Export dates are your choice.</p><p>Numbers show the share of the original group still playing. The largest drop subtracts adjacent percentages, in percentage points. The last visible point is five minutes. Two runs can have identical curves for entirely different reasons.</p></details>
+<p class="note">Runs locally. No sign-in, analytics scripts or server. From the CSV it keeps eleven numbers and nothing else.</p></footer>
+</main>
+<script>
+"use strict";
+const seed=[1,0.94,0.83,0.79,0.76,0.69,0.5,0.46,0.41,0.39,0.34], label="Demo data / Open your export, or skip to step 2", $=i=>document.getElementById(i), v=$("video"), percent=n=>(100*n).toFixed(2)+"%", stamp=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+/* Every time below is a whole number of milliseconds. Recording time = session time + offset. */
+let series,index,worst,demo=true;
+let sheet=null,sheetError="",lastId="",sheetHint="";
+let rec=null,recNo=0,frame=0;
+let offset=0,lead=2000,tail=4000,mark={from:"auto"},picked,own={}; /* picked: the bar he pressed, or the largest loss. own: before and after as he typed them. */
+let run=0,playing=false,played="",now=null;
+class Plain extends Error{}
+const put=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+const secs=t=>(t/1000).toFixed(3)+" s";
+function clock(t,short){const n=Math.abs(t),h=Math.floor(n/3600000),m=Math.floor(n/60000)%60,s=Math.floor(n/1000)%60,r=n%1000;
+ return (t<0?"−":"")+(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")+(short&&!r?"":"."+String(r).padStart(3,"0"))}
+const span=(a,b)=>clock(a)+" to "+clock(b);
+function readTime(text){const m=/^([+\-−]?)(?:(\d{1,3}):([0-5]\d)|(\d{1,5}))(?:\.(\d{1,3}))?$/.exec(text.trim());
+ if(!m)return null;const n=(m[2]?+m[2]*60+ +m[3]:+m[4])*1000+ +(m[5]||"").padEnd(3,"0");return m[1]&&m[1]!=="+"?0-n:n}
+
+/* 1. The curve: same rules as First Five. */
+function parse(text){
+ const rows=text.replace(/^﻿/,"").split(/\r?\n/).filter(x=>x.trim()).map(s=>s.split(",").map(c=>c.trim().replace(/^"|"$/g,"")));
+ const i=rows.findIndex(r=>r[1]==='Seconds Since Start'&&r[2]==='New user first session retention');
+ if(i<0)throw new Plain("Use the New user first session retention CSV from Engagement.");
+ const values=rows.slice(i+1).filter(r=>r[0]==="% still playing");
+ if(values.length<11)throw new Plain("This export needs the full first five minutes.");
+ let points=[];
+ for(const r of values){const n=Number(r[1]),x=Number(r[2]);if(!r[1]||!r[2]||r.length!==3||n!==points.length*30||!Number.isFinite(x)||x<0||x>1||x>(points.at(-1)??1)||(!points.length&&x!==1))throw new Plain("Use one total curve with 30-second steps and fractions from 0 to 1.");points.push(x)}
+ return points.slice(0,11)
+}
+const covered=i=>i>0&&i<=10;
+function show(i){ /* index is the stretch of 30 seconds that is looked at. 1 to 10 are the bars of the curve. A mark before the join or after 5:00 has another number and no bar. */
+ index=i;const any=covered(i),k=any?i:worst,a=(k-1)*30,b=k*30,diff=(series[k-1]-series[k])*100;
+ [...$("chart").children].forEach((elem,j)=>{const on=any&&j===i,p=elem.lastChild;elem.classList.toggle("active",on);elem.setAttribute("aria-pressed",on);p.style.bottom=on?p.dataset.high:p.dataset.low});
+ $("choice").textContent=any?(i===worst?"Largest loss: ":"Chosen: ")+stamp(a)+" to "+stamp(b):"No bar chosen";$("range").textContent=any?stamp(b)+"  /  "+percent(series[i])+" still playing":"";
+ $("explain").textContent=any?"The share still here went from "+percent(series[i-1])+" to "+percent(series[i])+". That is a drop of "+diff.toFixed(2)+" percentage points. The curve cannot tell you why a person left.":"The mark in step 3 lies outside the five minutes of this curve.";
+ $("prompt").value="I am improving the first five minutes of a Roblox game. The fraction of new players remaining at 30-second intervals starting at join is "+series.map(percent).join(", ")+". Focus on "+stamp(a)+" to "+stamp(b)+". Ask me for the exact actions a player sees in that window if you cannot see them. Separate observations from hypotheses. Suggest one reversible change to try privately. Describe what the player does before and after, give one success metric and one way the result might mislead us. No publishing or spending.";
+ $("copy").textContent="Copy experiment prompt";$("back").disabled=i===worst;
+}
+function select(i){ /* Pressed by him. A bar of the example that his recording does not have changes nothing in step 3. */
+ picked=i;show(i);if(demo&&whole()&&!has(i))return render();mark={from:"auto",bar:i};render();jump();
+}
+function display(values,title){
+ series=values;worst=1;demo=title===label;
+ for(let j=2;j<values.length;j++)if(values[j-1]-values[j]>values[worst-1]-values[worst]+1e-10)worst=j;
+ $("badge").textContent=title;$("msg").textContent="";
+ $("worst").textContent=stamp((worst-1)*30)+" – "+stamp(worst*30);
+ $("loss").textContent=percent(series[worst-1])+" were playing at the start of this interval. "+percent(series[worst])+" remained 30 seconds later.";
+ const half=values.findIndex(x=>x<=.5);
+ $("summary").textContent=(half<0?"More than half stayed for five minutes.":"The first reading at or below half was at "+stamp(half*30)+".")+" At 5:00, "+percent(values[10])+" were still playing.";
+ $("chart").replaceChildren();$("ticks").replaceChildren();
+ values.forEach((x,i)=>{const b=document.createElement("button"),part=c=>{const s=document.createElement("span");s.className=c;b.append(s);return s},t=document.createElement("div");
+  part("fill").style.height=100*x+"%";const gone=part("lost"),was=i?values[i-1]:x;gone.style.bottom=100*x+"%";gone.style.height=100*(was-x)+"%";
+  const p=part("pct");p.textContent=Math.round(x*100)+"%";p.style.bottom=100*x+"%";p.dataset.low=100*x+"%";p.dataset.high=(was-x>=.12?100*x:100*was)+"%";
+  b.title=stamp(i*30)+" · "+percent(x);b.setAttribute("aria-label",i?stamp((i-1)*30)+" to "+stamp(i*30)+", "+percent(x)+" still playing at the end":"Join, "+percent(x)+" playing");t.textContent=stamp(i*30);
+  b.onclick=()=>select(i||1);b.onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0,to=$("chart").children[i+d];if(d&&to){e.preventDefault();to.focus();select(i+d||1)}};
+  $("chart").append(b);$("ticks").append(t)});
+ picked=worst;show(worst);if(!demo&&(mark.from==="rec"||mark.from==="join"))return render(); /* A mark that is already there stays and chooses its bar. */
+ mark={from:"auto"};render();jump();
+}
+
+/* 2. Recording sheet, recording, join offset. */
+function readSheet(text){
+ let d;try{d=JSON.parse(text)}catch{throw new Plain("That file is not valid JSON.")}
+ if(!d||typeof d!=="object"||Array.isArray(d))throw new Plain("That file is not a Pickcut frames.json.");
+ if(typeof d.id!=="string"||!/^[0-9a-f]{16}$/.test(d.id))throw new Plain("It has no valid recording ID (16 characters, 0 to 9 and a to f).");
+ if(typeof d.duration!=="number"||!Number.isFinite(d.duration)||d.duration<1||d.duration>7200)throw new Plain("Its recording length is missing or outside 1 second to 2 hours.");
+ const t=d.times;if(!Array.isArray(t)||!t.length||t.length>1000||t.some((x,i)=>typeof x!=="number"||!Number.isFinite(x)||x<0||x>d.duration||(i&&x<=t[i-1])))throw new Plain("Its frame times are missing, out of order or outside the recording.");
+ let end=Math.round(d.duration*1000);if(end/1000>d.duration)end--;
+ return {id:d.id,seconds:d.duration,end,frames:t.length,begin:Number.isFinite(d.start)&&d.start>0?d.start:0,square:d.square!==false}
+}
+function another(id){const was=lastId;if(was===id)return false;lastId=id;own.old=true;if(!was)return false;mark={from:"auto"};setOffset(0);return true} /* Mark and offset belong to one recording. */
+async function openSheet(f){
+ const was=begin();sheet=null;sheetHint="";
+ try{if(f.size>100000)throw new Plain("It is too large to be a Pickcut frames.json.");
+  sheet=readSheet(await f.text());sheetError="";
+  if(another(sheet.id))sheetHint=" This is a different recording, so the join offset is back to 0.";
+  if(begin()!==was){mark={from:"auto"};clearBoxes();if(offset){setOffset(0);sheetHint=" This recording starts its own clock late, so the join offset is back to 0."}}
+ }catch(e){sheet=null;sheetError=(e instanceof Plain?e.message:"That file could not be read.")+" Choose the frames.json that Pickcut made."}
+ render();
+}
+async function fingerprint(f){ /* Pickcut inspect(): SHA-256 of first 64 KB + last 64 KB + size as text, 16 characters. */
+ if(!globalThis.crypto?.subtle)return null;
+ const parts=await new Blob([f.slice(0,65536),f.slice(Math.max(0,f.size-65536)),String(f.size)]).arrayBuffer();
+ return [...new Uint8Array(await crypto.subtle.digest("SHA-256",parts))].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16)
+}
+function closeRecording(){recNo++;stopClip();if(rec)URL.revokeObjectURL(rec.url);rec=null;played="";now=null;v.onloadedmetadata=v.onerror=null;stopFilm();filmKey="";for(const p of [v,film]){drop(p);p.seen=p.rest=null;p.pause();p.removeAttribute("src");p.load()}}
+function openRecording(f){
+ closeRecording();const n=recNo,r=rec={url:URL.createObjectURL(f),meta:"wait",hash:"wait",length:0},mine=()=>n===recNo;
+ fingerprint(f).catch(()=>"").then(h=>{if(mine()){if(h===null&&!sheet)clearBoxes();if(h&&!sheet)another(h);r.hash=h;render()}});
+ v.onloadedmetadata=async()=>{if(!mine())return;if(!v.videoWidth||!Number.isFinite(v.duration)){r.meta="unplayable";render();return}
+  r.length=Math.round(v.duration*1000);v.hidden=false;v.classList.add("warming");frame=await measure(mine);if(!mine())return;
+  v.classList.remove("warming");r.meta="plays";pic=[v.videoWidth,v.videoHeight];film.onloadeddata=()=>{if(mine()){render()}};film.src=r.url;render();jump()||aim(0)};
+ v.onerror=()=>{if(mine()){r.meta="unplayable";render()}};
+ v.src=r.url;render();
+}
+/* Plays a few muted frames to learn how long one frame lasts. 0 means it could not be measured. */
+function measure(mine){return new Promise(done=>{
+ if(!v.requestVideoFrameCallback)return done(0);
+ let last=null,best=0,count=0,over=false;const sound=v.muted,finish=()=>{if(over)return;over=true;clearTimeout(timer);if(mine()){v.pause();v.muted=sound}done(best)},timer=setTimeout(finish,1500);
+ v.muted=true;const look=(_,m)=>{if(over||!mine())return finish();if(last){const d=(m.mediaTime-last.mediaTime)/Math.max(1,m.presentedFrames-last.presentedFrames);if(d>.002&&(!best||d<best))best=d;count++}last=m;count>7?finish():v.requestVideoFrameCallback(look)};
+ v.requestVideoFrameCallback(look);v.play().catch(finish)})}
+function verdict(){
+ if(!rec)return "none";if(rec.hash==="")return "unreadable";if(rec.meta==="wait"||rec.hash==="wait")return "checking";if(!sheet)return "alone";
+ if(rec.hash)return rec.hash===sheet.id?"match":"other"; /* The same file, also when the browser counts a longer sound track. */
+ return rec.meta==="plays"&&Math.abs(v.duration-sheet.seconds)>.5?"otherLength":"unchecked"
+}
+const blocked={unreadable:"The recording could not be read. Open it again or close it.",checking:"The recording is still being checked.",
+ other:"This is not the recording frames.json was made from. Its fingerprint does not match the ID. Open the right recording, or close this one."};
+function lengthText(){return "The recording is "+secs(rec.length)+" long here, but frames.json says "+secs(sheet.end)+"."}
+function recordingProblem(s){return blocked[s]||(s==="otherLength"?lengthText()+" Open the recording that frames.json was made from, or close this one.":"")}
+const usable=()=>!!rec&&rec.meta==="plays"&&!["checking","other","otherLength","unreadable"].includes(verdict());
+/* Two players show the recording: v beside step 3 and film in step 4.
+   What counts is the time of the picture on screen and not the player's own, because a paused player can stand anywhere inside a picture.
+   Rounded up to a millisecond, the picture's time names that same frame in the browser and in both renderers.
+   seen, shown: the time of the last picture reported, and when it came on screen. rest, heard: where the player stood then, and when that was read.
+   asked, arrived: when the last search began and ended.
+   goal: where to go once the search in progress is over. past: the picture to leave behind, for one frame forward. */
+const begin=()=>sheet?.begin||0; /* A few recordings start their own clock later than zero. The browser counts from zero, Pickcut from that start. */
+const watched="requestVideoFrameCallback" in HTMLVideoElement.prototype,half=()=>(frame||1/30)/2,since=t=>performance.now()-t;
+const same=(a,b)=>b!==null&&Math.abs(a-b)<1e-5,drop=p=>{p.goal=p.past=null;p.again=false;p.turn++},ready=p=>!p.seeking&&p.goal===null&&!p.past&&(p.seen!==null||!watched)&&since(p.arrived)>40;
+function follow(p,tell){
+ const news=()=>{if(p.past&&!p.seeking&&p.seen!==null){const {at,end}=p.past;if(p.seen<=at+1e-4&&p.currentTime<end-1e-4&&p.past.tries-->0)go(p,Math.min(end,p.currentTime+half()));else p.past=null}tell()};
+ const stands=()=>{p.rest=p.currentTime;p.heard=performance.now()};p.turn=p.asked=p.arrived=p.shown=p.heard=0;p.seen=p.rest=null;drop(p);
+ p.addEventListener("pause",stands);p.addEventListener("seeking",e=>{const t=e.timeStamp;p.asked=Math.max(p.asked,t);if(p.shown<t&&!(p.heard<t&&same(p.currentTime,p.rest)))p.seen=null}); /* An earlier picture stays only if the player was sent to where it stood, as nothing new is reported then. A place read after the search began may already be the new one. */
+ p.addEventListener("seeked",()=>{const t=p.goal,n=p.asked,again=p.again;p.arrived=performance.now();p.again=false;if(t!==null){tell();p.goal=null;return p.send(t)}
+  if(watched&&!again)setTimeout(()=>{if(p.seen===null&&!p.seeking&&n===p.asked&&p.paused&&p.readyState>1){p.again=true;go(p,p.currentTime+(p.ended?-1e-4:1e-4))}},150);news()}); /* A picture that comes within a millisecond can go unreported. One more search, a hair further, brings the report. */
+ if(watched){const look=(_,m)=>{p.requestVideoFrameCallback(look);if(m.presentationTime<p.asked)return;p.seen=m.mediaTime;p.shown=m.presentationTime;stands();news()};p.requestVideoFrameCallback(look)}} /* Asks for the next report first, because a picture that comes while the page is drawing would never be reported. One from before the search is old news. */
+function go(p,t){if(!same(t,p.currentTime)&&!same(t,p.rest)){p.seen=p.rest=null;p.asked=performance.now()}p.currentTime=t} /* To the same place again: the picture stays and nothing new is reported. Asked twice for the last picture, Chrome says it stands at the end, so rest counts too. */
+function move(p,t){drop(p);if(p.seeking)p.goal=t;else p.send(t)}
+function settle(p,then){ /* Once the picture that was asked for is there. If none is reported, as after the end of the last one, the place has to do. Moving on cancels it. */
+ const n=++p.turn,wait=()=>{if(n!==p.turn)return;if(!ready(p)&&(p.seeking||p.goal!==null||since(p.arrived)<1200))return setTimeout(wait,30);p.past=null;then()};wait()}
+const told=p=>!p.seeking&&p.seen!==null,here=(p=v)=>Math.ceil(told(p)?(p.seen-begin())*1000-.01:within((p.currentTime-(p===film?half():0)-begin())*1000-.01,0,whole()||Infinity)); /* The picture on screen counts, also where the player ran on with nothing left to show. Its place is a stand-in. film is sent to the middle of a picture. */
+function step(p,d,lo=0,hi=p.duration){ /* Back goes to just before the picture on screen, forward to just after the next one is due. If that one comes later, news() looks further. */
+ const L=2*half(),known=ready(p)&&p.seen!==null,at=p.goal!==null?p.goal/1000+begin()+half():p.currentTime,from=known?p.seen:at;p.pause();drop(p);if(d>0&&watched)p.past={at:from,end:hi,tries:12};
+ go(p,within(d<0?known?from-.002:at-L:known?Math.max(from+L+.002,at+L/2):at+L,lo,hi))}
+const aim=t=>move(v,t);v.send=t=>{if(usable())go(v,Math.min(t/1000+begin(),v.duration))};
+function jump(){ /* As in First Five: choosing an interval or typing an offset goes to the start of the interval. */
+ const i=demo?mark.bar:index;if(!covered(i)||!usable()||offset===null)return false;const t=(i-1)*30000+offset;stopClip();v.pause();if(t<0||t>=Math.min(rec.length,sheet?sheet.end:rec.length))return false;aim(t);return true}
+function setOffset(t){offset=t;$("offset").value=String(t/1000)}
+
+/* 4. Boxes: whole pixels of the recording, [x, y, width, height]. One box over the action, one over the score,
+   and from the answer on one over the answer. They stay put until the owner moves them. */
+const film=$("film"),table=$("boxes"),paper=$("portrait").getContext("2d",{alpha:false}),dim=Object.assign(document.createElement("canvas"),{width:180,height:320}),ink=dim.getContext("2d",{willReadFrequently:true});
+const WORTH=1.5; /* A small box has to come out at least this many times its size in the ordinary portrait clip. */
+let pic=null,drawn=null,box={},reveal=null,pick="action",boxFor="",note="",hold=null,reel=0,filming=false,filmKey="",state=null;
+const late=()=>reveal!==null&&(film.goal!==null?film.goal+half()*1000:told(film)?here(film):(film.currentTime-begin())*1000)>=reveal,kind=()=>pick!=="detail"?pick:late()?"answer":"score"; /* Where the player is heading counts. */
+function clearBoxes(){drawn=reveal=hold=null;box={};pick="action";boxFor=note="";$("caption2").value=""}
+
+/* From here to place(): reframe.py's pixels() and place(), number for number. py() is Python's round(). */
+const py=x=>{const n=Math.floor(x),d=x-n;return n+(d>.5||d===.5&&n%2?1:0)};
+function share([x,y,w,h]){const part=(a,b,n)=>{const p=Math.round(1e5*a/n);return [p/1e5,(Math.round(1e5*(a+b)/n)-p)/1e5]},[l,wide]=part(x,w,pic[0]),[t,tall]=part(y,h,pic[1]);return [l,t,wide,tall]}
+function pixels(r){const [w,h]=pic,x=py(r[0]*w),y=py(r[1]*h);return [x,y,Math.min(w,py((r[0]+r[2])*w))-x,Math.min(h,py((r[1]+r[3])*h))-y]}
+const usual=()=>Math.min(1080/pic[0],970/pic[1]);
+function place(focus,detail){
+ const [w,h]=pic,crop=focus?pixels(focus):[0,0,w,h],cut=detail&&pixels(detail);let wide=1080,tall=py(1080*crop[3]/crop[2]);
+ if(focus&&(crop[2]<270||crop[3]<100)||cut&&(cut[2]<64||cut[3]<24))return null;
+ if(tall>980){if(focus||cut)return null;wide=py(980*w/h);tall=980}
+ const plan={crop,view:[Math.floor((1080-wide)/2),334+Math.floor((980-tall)/2),wide,tall]};if(!cut)return plan;
+ const space=942-tall,zoom=Math.min(920/cut[2],space/cut[3]);if(zoom<=usual())return null;
+ const iw=Math.min(920,py(cut[2]*zoom)),ih=Math.min(space,py(cut[3]*zoom)),top=334+Math.floor((space-ih)/2),above=2*cut[1]+cut[3]<2*crop[1]+crop[3];
+ plan.view[1]=top+(above?ih+38:0);return {...plan,cut,gain:zoom/usual(),inset:[66+Math.floor((930-iw)/2),top+5+(above?0:tall+28),iw,ih]}
+}
+
+/* What fits. The action gets wider or flatter until the other box has room, and the other box stops where it would hardly grow. */
+const tallOf=r=>py(1080*r[3]/r[2]),need=()=>WORTH*usual();
+const roomFor=()=>Math.floor(Math.min(980,...[box.score,box.answer].filter(Boolean).map(r=>942-need()*r[3])));
+const largest=()=>[Math.floor(920/need()),Math.floor((942-(drawn?Math.min(500,tallOf(drawn)):tallOf([0,0,...pic])))/need())];
+function fitAction(){
+ box.action=null;if(!drawn)return;const [w,h]=pic,[x,y,dw,dh]=drawn,room=roomFor(),small=[box.score,box.answer].filter(Boolean);let b=Math.min(dh,Math.floor(room*w/1080)),a=Math.min(w,Math.max(dw,Math.ceil(1080*b/room)));
+ const fits=()=>{const f=share(box.action);return small.length?small.every(r=>place(f,share(r))?.gain>=WORTH-1e-6):!!place(f)};
+ for(;;){box.action=[within(x+Math.round((dw-a)/2),0,w-a),within(y+Math.round((dh-b)/2),0,h-b),a,b];if(fits()||b<=100)return;if(a<w)a++;else b--}
+}
+function shape(p){ /* The held box with the pointer at p. Always worked out from the moment the drag began, so nothing adds up. */
+ const {k,grip,was,from,before}=hold,main=k==="action";drawn=before.drawn;box={...before.box};note="";
+ const most=main?pic:largest(),least=main?[270,100]:[64,24],room=roomFor();let r,stopped="";
+ const side=(i,lo,hi,low,high)=>{ /* One axis: which edge stays, which one follows the pointer. */
+  const moved=p[i]-from[i],fixed=!was?from[i]:lo?was[i]+was[i+2]:was[i],ends=!was?p[i]:lo?was[i]+moved:was[i]+was[i+2]+moved;if(was&&!lo&&!hi)return [was[i],was[i+2]];
+  const up=was?hi:ends>=fixed,wish=up?ends-fixed:fixed-ends,space=up?pic[i]-fixed:fixed,size=Math.max(low,Math.min(wish,high,space));if(wish>high&&high<space||wish<low&&low>least[i])stopped="shape";else if(wish<low&&!stopped)stopped="small";
+  return [up?Math.min(fixed,pic[i]-size):Math.max(0,fixed-size),size]};
+ if(grip==="move")r=[0,1].map(i=>within(was[i]+p[i]-from[i],0,pic[i]-was[i+2])).concat(was.slice(2));
+ else{const n=grip.includes("n"),s=grip.includes("s"),w=grip.includes("w"),e=grip.includes("e");
+  let [x,wide]=side(0,w,e,main&&was&&!n&&!s?Math.max(270,Math.ceil(1080*was[3]/room)):least[0],most[0]);const [y,tall]=side(1,n,s,least[1],main&&was?Math.floor(room*wide/1080):most[1]);
+  if(main&&!was&&1080*tall>room*wide)[x,wide]=side(0,w,e,1,most[0]); /* It gets wider anyway: around the drag itself. */
+  r=[x,y,wide,tall]}
+ if(main)drawn=r;else box[k]=r;fitAction();const a=box.action,old=before.box.action;
+ if(main&&a[2]>r[2])note=box.score||box.answer?"Made wider, so it fills the width and leaves room for the other box.":"Made wider, so it fills the width of the phone.";
+ else if(main&&a[3]<r[3])note="Made less tall, so it fits on the phone.";
+ else if(stopped)note="It stops here. "+(stopped==="small"?"A smaller box has too little in it to enlarge.":main?"A taller shape would not fill the width of the phone.":"A larger box would hardly grow in the clip.");
+ else if(!main&&old&&a[2]>old[2])note="The action box got wider to make room for this one.";
+ else if(!main&&old&&a[3]<old[3])note="The action box got less tall to make room for this one.";
+}
+function shots({s,e}){ /* One shot, or two that meet on the frame where the answer appears. */
+ const line=$("caption").value,shot=(a,b,line,small)=>({start:a/1000,end:b/1000,line,...(box.action&&{focus:share(box.action)}),...(small&&{detail:share(small)})});
+ if(reveal===null||reveal>=e)return [shot(s,e,line,box.score)];
+ return reveal<=s?[shot(s,e,line,box.answer)]:[shot(s,reveal,line,box.score),shot(reveal,e,$("caption2").value||line,box.answer)]}
+const tidy=t=>t.replace(/\[\n\s+([\d.,\n ]+?)\n\s+\]/g,(_,n)=>"["+n.replace(/\s+/g," ")+"]");
+
+/* The picture to draw on is a second player. It shows the frame the renderer would take: the nearest one, halfway means the later. */
+const ends=()=>{const {from:s,to:e}=state.clip,lo=s/1000+begin()+half();return [lo,Math.max(lo,e/1000+begin()-half())]},filmTo=t=>move(film,t);film.send=t=>{if(!$("bench").hidden)go(film,within(t/1000+begin()+half(),...ends()))};
+function stopFilm(){reel++;filming=false;film.pause();put("filmPlay","Play the clip")}
+async function playFilm(){
+ const was=filming;stopFilm();if(was)return;stopClip();v.pause();drop(film);const n=reel,[lo,hi]=ends();filming=true;put("filmPlay","Stop");
+ try{await new Promise(ok=>{film.addEventListener("seeked",ok,{once:true});go(film,lo)});if(n!==reel)return;await film.play()}catch{if(n===reel)stopFilm();return}
+ const tick=()=>{if(n!==reel)return;if(film.currentTime>=hi||film.ended){stopFilm();go(film,hi);played=clipKey(state.clip);render()}else requestAnimationFrame(tick)};tick()
+}
+
+/* The portrait result, drawn where reframe.py draws it. Without boxes it is Pickcut's ordinary portrait. */
+function backdrop(){const [w,h]=pic,k=Math.max(180/w,320/h),at=[90-w*k/2,160-h*k/2,w*k,h*k];
+ ink.filter="none";ink.drawImage(film,...at);ink.filter="blur(11.8px)";ink.drawImage(film,...at);const d=ink.getImageData(0,0,180,320),p=d.data;
+ for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2],y=.3027*Math.max(0,.1826*r+.6142*g+.062*b-23)+4.1,u=.4392*b-.1006*r-.3386*g,w=.4392*r-.3989*g-.0403*b;p[i]=y-5.5+.3356*w;p[i+1]=y+1.2-.04*u-.1*w;p[i+2]=y+4.5+.3954*u} /* eq and drawbox, as FFmpeg rounds them */
+ ink.putImageData(d,0,0)}
+function drawPhone(){
+ if(film.readyState<2||film.seeking)return;const g=paper,all=state.cuts,i=all.length>1&&late()?1:0,cut=all[i],plain=!all.some(k=>k.focus||k.detail),last=i===all.length-1,[w,h]=pic;
+ const type=size=>{g.font="bold "+size+"px Arial,sans-serif"},write=(t,x,y,color,align)=>{g.fillStyle=color;g.textAlign=align;g.fillText(t,x,y)},show=(from,to)=>g.drawImage(film,...from,...to);
+ backdrop();g.imageSmoothingQuality="high";g.drawImage(dim,0,0,1080,1920);
+ if(plain){const wide=Math.min(1080,2*Math.round(970*w/h/2)),tall=Math.min(970,2*Math.round(1080*h/w/2));show([0,0,w,h],[540-wide/2,846-tall/2,wide,tall])}
+ else{const plan=place(cut.focus,cut.detail);if(plan){show(plan.crop,plan.view);if(plan.inset){const [x,y,a,b]=plan.inset;g.fillStyle="#b8fa61";g.fillRect(x-5,y-5,a+10,b+10);show(plan.cut,plan.inset)}}}
+ g.fillStyle="#b8fa61";g.fillRect(66,218,28,28);type(35);write("PICKCUT",114,239,"#f5f5ed","left");write("0"+(i+1)+" / 0"+all.length,996,239,"#b8fa61","right");g.fillStyle="#303838";g.fillRect(66,298,930,5);g.fillStyle="#b8fa61";g.fillRect(66,298,py(930*(i+1)/all.length),5);
+ if(captionProblem(cut.line))return;const lines=wrap(cut.line),color=last?"#b8fa61":"#f6f6ee";
+ if(plain)return lines.forEach((t,k)=>{const wide=[...t].reduce((n,c)=>n+("WM@%".includes(c)?.93:/[A-Z]/.test(c)?.7:" ilt.,!?".includes(c)?.32:.6),0);type(Math.min(74,Math.floor(950/Math.max(1,wide))));write(t,540,1350+(3-lines.length)*39+82*k+g.measureText(t).actualBoundingBoxAscent,color,"center")});
+ type(100);const size=Math.min(74,...lines.map(t=>Math.floor(92200/g.measureText(t).width))),pitch=py(size*1.11),cap=py(size*.72);type(size);lines.forEach((t,k)=>write(t,531,1474+cap-Math.floor(((lines.length-1)*pitch+cap)/2)+k*pitch,color,"center"))
+}
+const frames=[["action","Action"],["score","Score"]].map(([id,name])=>{const d=document.createElement("div"),b=document.createElement("b");d.className="bx"+(id==="action"?"":" g");d.dataset.box=id==="action"?id:"detail";b.textContent=name;
+ d.append(b,...["n","s","w","e","nw","ne","sw","se"].map(g=>{const i=document.createElement("i");i.dataset.grip=g;return i}));table.append(d);return d});
+function drawStage(){
+ const c=state;if(!c||$("bench").hidden)return;const at=here(film),k=kind(),lateNow=late(),L=half()*2000,{from:s,to:e}=c.clip,two=c.cuts.length>1,r=table.getBoundingClientRect(),small=lateNow?"answer":"score";
+ frames.forEach((d,i)=>{const b=box[i?small:"action"];d.hidden=!b;if(!b)return;const [x,y,w,h]=b,sx=r.width/pic[0],sy=r.height/pic[1];
+  Object.assign(d.style,{left:100*x/pic[0]+"%",top:100*y/pic[1]+"%",width:100*w/pic[0]+"%",height:100*h/pic[1]+"%"});d.firstChild.textContent=i?lateNow?"Answer":"Score":"Action";
+  d.classList.toggle("on",i?k==="score"||k==="answer":k==="action");const on=d.classList.contains("on"),room=on?38:24,above=y*sy>=room,below=(pic[1]-y-h)*sy>=room;d.classList.toggle("low",!above&&below);d.classList.toggle("in",!above&&!below);d.classList.toggle("slim",w*sx<52);d.classList.toggle("flat",h*sy<52)});
+ const gain=n=>{const cut=c.cuts[n],plan=cut&&place(cut.focus,cut.detail);return plan?.gain?plan.gain.toFixed(1)+" times its ordinary size.":""};
+ put("sayAction",box.action?"Fills the width of the phone.":"Not drawn. The whole picture is shown.");
+ put("sayScore",box.score?reveal!==null&&reveal<=s?"Not used. The answer is already there.":(two?"Until the answer. ":"")+gain(0):"Not drawn.");
+ put("sayAnswer",reveal===null?"Not marked.":reveal>=e?"Not used. It appears after this clip.":"From "+clock(reveal)+". "+(box.answer?gain(two?1:0):"No box yet."));
+ for(const [id,on] of [["Action",k==="action"],["Score",k==="score"],["Answer",k==="answer"]]){$("pick"+id).parentNode.classList.toggle("on",on);$("pick"+id).setAttribute("aria-pressed",on)}
+ $("dropAction").hidden=!drawn;$("dropScore").hidden=!box.score;$("dropAnswer").hidden=reveal===null;
+ put("hint",[note,hold?.moved||k==="none"?"":k==="action"?drawn?"Drag the action box or its corners to change it.":"Drag a box over the action.":k==="answer"?box.answer?"Press Play the clip to check both parts.":"Now drag a box over the correct answer alone.":!box.score?"Now drag a box over the score.":reveal===null?(drawn?"Both boxes stay":"The box stays")+" until the answer appears. Go to that frame and press the white button.":two&&!box.answer?"Press Answer to draw its box.":"Drag the score box or its corners to change it."].filter(Boolean).join(" "));
+ $("parts").hidden=!two;if(two){const [a,b]=$("parts").children;a.style.flex=reveal-s;b.style.flex=e-reveal;a.textContent="Score";b.textContent="Answer"}
+ const slide=$("scrub");slide.max=Math.max(0,Math.round((e-s)/L)-1);if(!film.seeking&&film.goal===null)slide.value=Math.round((at-s)/L);slide.setAttribute("aria-valuetext",clock(at)+" in the recording");
+ put("filmTime",clock(at));const button=$("reveal"),early=at/1000-s/1000<.25,end=e/1000-at/1000<.25;button.disabled=at===reveal||early||end;
+ put("reveal",at===reveal?"The answer appears here":early?"Too close to the start for an answer":end?"Too close to the end for an answer":reveal===null?"The answer appears at this frame":"Move the answer to this frame");
+ const now=c.cuts[two&&lateNow?1:0];put("phoneSays",!now.focus&&!now.detail?"Portrait result, without boxes":"Portrait result with your boxes");drawPhone()
+}
+
+/* 3. Mark and clip. A mark may lie anywhere in the recording. No bar limits it: in his own curve the bar that holds the mark is chosen, and the example has no say at all. */
+const within=(t,lo,hi)=>Math.max(lo,Math.min(hi,t));
+const whole=()=>sheet?sheet.end:usable()?Math.floor(v.duration*1000):0; /* The length of the recording, rounded down as in frames.json. 0 while it is unknown. */
+const has=i=>covered(i)&&(i-1)*30000+offset<whole()&&i*30000+offset>0;
+const bounds=()=>demo&&whole()?[-offset,whole()-offset]:[(index-1)*30000,index*30000]; /* What the line shows, in time since join. Without his own curve it is the whole recording. */
+function findBar(){ /* The curve follows the mark, and on the edge of two bars the chosen one stays. Once a recording is open the example has no say and stays as it is. */
+ let i=index;if(mark.from==="auto")i=picked;
+ else{const m=markAt(),out=m<0||m>300000;if(!(demo&&whole())&&m!==null&&(m<(i-1)*30000||m>i*30000||!covered(i)&&!out))i=m===300000?10:Math.floor(m/30000)+1}
+ if(i!==index)show(i)}
+function fit(){ /* Before and after the mark: as he typed them, otherwise 2 and 4 seconds, or all of a shorter recording. What Move the clip sets holds for that one place in the recording. */
+ if(mark.held!==undefined&&(offset===null||mark.held===markAt()+offset))return;const n=whole()||6000,x=n<6000?Math.floor(n/3):2000,y=Math.min(4000,n-x),set=()=>["lead" in own?own.lead:x,"tail" in own?own.tail:y];
+ let [a,b]=set();if(own.old&&whole()&&a+b>n){own={};[a,b]=set()} /* Typed for an earlier recording and too long for this one. */
+ if(lead!==a){lead=a;$("lead").value=String(a/1000)}if(tail!==b){tail=b;$("tail").value=String(b/1000)}}
+function markAt(){if(mark.from==="bad")return null;if(mark.from==="join")return mark.t;if(mark.from==="rec")return offset===null?null:mark.t-offset;
+ /* A suggestion: the middle of the bar or of the recording, moved so that the whole clip is in the recording. */
+ const n=whole(),i=demo&&n?has(mark.bar)?mark.bar:0:index,mid=i?i*30000-15000:Math.round(n/2000)*1000-offset,lo=lead-offset,hi=n-tail-offset;
+ return n&&(!i||has(i))&&offset!==null&&lead!==null&&tail!==null&&lo<=hi?within(mid,lo,hi):mid}
+function captionProblem(line){ /* Pickcut validate() and wrap() */
+ if(!/^[\x20-\x7E]*$/.test(line))return "Use plain English letters, digits and punctuation in the caption. No emoji, accents or curly quotes.";
+ if(line.length>54)return "The caption has "+line.length+" characters. The limit is 54.";
+ if(line.split(" ").some(w=>w.length>20))return "The caption has a word over 20 characters.";
+ if(wrap(line).length>3)return "The caption needs "+wrap(line).length+" lines of 20 characters. The limit is 3.";return ""}
+function wrap(line){const out=[];for(const w of line.split(" ").filter(Boolean))if(out.length&&out.at(-1).length+w.length<20)out[out.length-1]+=" "+w;else out.push(w);return out}
+function check(){
+ const [a,b]=bounds(),n=whole(),bad=[],add=(at,text,soft=false)=>bad.push({at,text,soft}),s=verdict(),m=markAt(),line=$("caption").value;let fix=null,cover="unknown";
+ if(!sheet)add(2,sheetError||"Choose frames.json first. The recording’s ID and length come only from that file.");
+ const r=recordingProblem(s);if(r)add(2,r);
+ if(offset===null)add(2,"The join offset is not a time. Use seconds or m:ss with up to three decimals.");
+ const clip=m===null||lead===null||tail===null?null:{a:m-lead,b:m+tail};
+ if(clip&&offset!==null){clip.s=clip.a+offset;clip.e=clip.b+offset;clip.from=within(clip.s,0,n||Infinity);clip.to=within(clip.e,0,n||Infinity)} /* from, to: the part that was recorded. */
+ if(n&&offset!==null){const x=a+offset,y=b+offset,from=Math.max(0,x),to=Math.min(n,y);cover=from>=to?"none":from===x&&to===y?"all":"part"}
+ const none=cover==="none"&&mark.from==="auto";
+ if(none)add(3,"None of "+stamp(a/1000)+" to "+stamp(b/1000)+" is in this recording. Those seconds would be "+span(a+offset,b+offset)+" in the recording, and it "+(a+offset>=n?"ends at "+clock(n)+".":"starts at 0:00.000.")+" Mark any frame of it, or choose another bar.");
+ if(lead===null||tail===null)add(3,"Before and after need seconds with up to three decimals, and no minus sign.");
+ else if(lead+tail<250)add(3,"The clip is "+secs(lead+tail)+" long. Pickcut needs at least 0.250 s.");
+ else if(lead+tail>90000)add(3,"The clip is "+secs(lead+tail)+" long. Pickcut allows at most 90 s.");
+ if(mark.from==="bad")add(3,"The mark is not a time. Use seconds or m:ss with up to three decimals.");
+ if(n&&clip&&clip.s!==undefined&&!none){ /* While the marked frame is there, boxes can be drawn on it. Saving waits until the whole clip is there. */
+  const gone=[],there=m+offset>=0&&m+offset<=n;if(clip.s<0)gone.push([clip.s,Math.min(0,clip.e)]);if(clip.e>n)gone.push([Math.max(n,clip.s),clip.e]);
+  for(const [x,y] of gone)add(3,"Missing: "+span(x,y)+" in the recording, which is "+span(x-offset,y-offset)+" since join. The recording "+(x<0?"starts at 0:00.000.":"ends at "+clock(n)+"."),there);
+  if(gone.length){if(n<lead+tail)add(3,"The whole recording is shorter than this clip.",there);else fix=within(clip.s,0,n-lead-tail)}} /* fix: where the same clip would start inside the recording. */
+ const cuts=clip&&clip.s!==undefined?shots({s:clip.from,e:clip.to}):[],c=captionProblem(line),c2=cuts.length>1&&captionProblem($("caption2").value);if(c)add(5,c);if(c2)add(5,"Once the answer appears: "+c2);
+ if(cuts.length>1){const near=[[clip.from,reveal,"after the clip starts"],[reveal,clip.to,"before the clip ends"]].find(([x,y])=>y/1000-x/1000<.25);
+  if(near)add(4,"The answer appears "+secs(near[1]-near[0])+" "+near[2]+". Pickcut needs at least 0.25 s there. Move the answer, or change the clip in step 3.");
+  if(!box.answer)add(6,"The answer has no box yet. Drag one over it, or remove the answer.")}
+ if(pic&&cuts.some(k=>(k.focus||k.detail)&&!place(k.focus,k.detail)))add(4,box.action?"These boxes do not fit on the phone together. Draw one of them again.":"The whole picture leaves no room for the other box. Drag a box over the action.");
+ if(!bad.length&&(cuts.some(k=>k.end-k.start<.25)||cuts.reduce((n,k)=>n+(k.end-k.start),0)>90))add(3,"At exactly this length Pickcut’s own rounding refuses the clip. Change “After it” by 0.001 s.");
+ return {bad,clip,fix,cover,m,s,cuts,json:bad.length?null:tidy(JSON.stringify({id:sheet.id,cuts},null,2))}
+}
+const clipKey=c=>c&&c.s!==undefined?c.s+"-"+c.e:"";
+function stopClip(){run++;playing=false;put("play","Play the clip")}
+async function playClip(){
+ if(playing){stopClip();v.pause();return}
+ const c=check(),k=c.clip;if(!usable()||c.bad.some(x=>x.at===3)||!k||k.s===undefined)return;
+ stopClip();const n=run,key=clipKey(k),from=k.s/1000+begin(),to=k.e/1000+begin();playing=key;put("play","Stop");v.pause();drop(v);
+ try{await new Promise(ok=>{v.addEventListener("seeked",ok,{once:true});go(v,from)});if(n!==run)return;await v.play()}catch{if(n===run){stopClip();put("frameNote","The browser could not start playback. Use the player’s own controls.")}return}
+ const tick=()=>{if(n!==run)return;if(v.currentTime>=to-.004||v.ended){stopClip();v.pause();go(v,to);played=key;render()}else if(v.paused||v.currentTime<from-.1){stopClip()}else requestAnimationFrame(tick)};tick();
+}
+function drawLine(c){
+ const [a,b]=bounds(),n=whole(),pad=Math.max(4000,lead||0,tail||0),w0=a-pad,w1=b+pad,pos=t=>100*within((t-w0)/(w1-w0),0,1)+"%",box=$("line"),kids=[];
+ const bar=(id,x,y)=>{const d=document.createElement("div");if(id)d.id=id;d.style.left=pos(x);if(y!==undefined)d.style.right="calc(100% - "+pos(y)+")";kids.push(d);return d};
+ const known=n&&offset!==null;box.classList.toggle("unknown",!known);
+ if(known&&n-offset>w0&&-offset<w1)bar("have",-offset,n-offset);
+ if(c.clip)bar("clipband",c.clip.a,c.clip.b);bar("",a).className="edge";bar("",b).className="edge";
+ const gap=1000*([1,2,5,10,20,30,60,120,300,600,1200,1800].find(x=>b-a<=5000*x)||3600);
+ for(let t=Math.ceil(a/gap)*gap;t<=b;t+=gap){const d=bar("",t);d.className="t";d.textContent=clock(t,true);if(offset!==null){const e=bar("",t);e.className="t r";e.textContent=clock(t+offset,true)}}
+ if(c.m!==null)bar("pin",c.m);bar("head",0).hidden=true;box.replaceChildren(...kids);box.dataset.w0=w0;box.dataset.w1=w1;
+ box.setAttribute("aria-valuemin",Math.min(a,c.m??a)/1000);box.setAttribute("aria-valuemax",Math.max(b,c.m??b)/1000);box.setAttribute("aria-valuenow",(c.m??a)/1000);box.setAttribute("aria-valuetext",c.m===null?"No mark":clock(c.m)+" since join"+(offset===null?"":", "+clock(c.m+offset)+" in the recording"));drawHead();
+}
+function drawHead(){const d=$("head"),box=$("line"),on=usable()&&now!==null&&offset!==null;put("nowRec",usable()&&now!==null?clock(now):"-");put("nowJoin",on?clock(now-offset):"-");if(!d)return;
+ const x=on?(now-offset-box.dataset.w0)/(box.dataset.w1-box.dataset.w0):-1;d.hidden=!(x>=0&&x<=1);d.style.left=100*x+"%"}
+function list(box,items){const want=items.join("\n");if(box.dataset.was===want)return;box.dataset.was=want;box.replaceChildren(...items.map(t=>{const p=document.createElement("p");p.textContent=t;return p}))}
+function range(id,x,y){const e=$(id);if(x===undefined)return e.replaceChildren("-");const parts=[clock(x)+" to",clock(y)].map(t=>{const s=document.createElement("span");s.textContent=t;return s});e.replaceChildren(parts[0]," ",parts[1])}
+
+function render(){
+ /* Boxes and the answer belong to one recording. While the sheet and the recording disagree nothing can be saved, so a wrong file opened by mistake costs nothing. */
+ const hash=rec?.hash,owner=hash==="wait"||hash&&sheet&&hash!==sheet.id?"":hash||sheet?.id,marked=!!(drawn||box.score||box.answer||reveal!==null),skew=sheet?.square===false;if(owner&&boxFor&&owner!==boxFor||marked&&skew&&owner===sheet.id)clearBoxes();else if(owner&&marked)boxFor=owner;
+ findBar();fit();const c=state=check(),[a,b]=bounds(),n=whole(),ok=usable(),s=c.s,m=c.m,three=c.bad.filter(x=>x.at===3);
+ if(playing&&playing!==clipKey(c.clip)){stopClip();v.pause()}
+ put("sheetNote",sheet?"ID "+sheet.id+". "+clock(sheet.end)+" long, "+sheet.frames+(sheet.frames===1?" frame.":" frames.")+sheetHint:sheetError||"No sheet yet, so nothing can be saved.");$("sheetNote").classList.toggle("bad",!sheet&&!!sheetError);
+ $("pickSheet").classList.toggle("primary",!sheet);$("detach").hidden=!rec;
+ const plays=rec&&rec.meta!=="unplayable",cannot="This browser cannot play the recording, so there is no preview. An H.264 MP4 would play. ";
+ put("videoNote",recordingProblem(s)||({none:"No recording open.",alone:(plays?"":cannot)+"Choose frames.json to check that this is the right recording.",match:(plays?"":cannot)+"This is the recording frames.json was made from.",
+  unchecked:(plays?"Length matches. ":cannot)+"This browser cannot check the fingerprint, so that check is left to Pickcut’s render."}[s]));
+ $("videoNote").classList.toggle("bad",!!recordingProblem(s)&&s!=="checking");
+ const showing=ok||(rec&&rec.meta==="wait"&&!v.hidden);if(!showing&&rec&&!v.paused)v.pause();v.hidden=!showing;$("blank").hidden=showing;$("viewer").classList.toggle("empty",!showing);
+ for(const id of ["prev","next","joinHere"])$(id).disabled=!ok;$("markHere").disabled=!ok||offset===null;$("play").disabled=!ok||!!three.length||offset===null;
+ put("frameNote",!ok?"":frame?"One frame lasts about "+(frame*1000).toFixed(1)+" ms in this recording. Playback is a comparison run, not the players in the curve.":"The frame length could not be measured. One step is 33 ms.");
+ $("offset").setAttribute("aria-invalid",offset===null);
+ put("offsetSays",offset===null?"Not a time. Use seconds or m:ss with up to three decimals, such as 7.25 or -3.":offset===0?"The recording starts at the moment the player joins.":offset>0?"The player joins "+secs(offset)+" after the recording starts.":"The recording started "+secs(-offset)+" after the player joined, so the first "+secs(-offset)+" of the session are not in it.");$("offsetSays").classList.toggle("bad",offset===null);
+ const name=clock(a,true)+" to "+clock(b,true);
+ let x=0,y=0;if(c.cover!=="unknown"){x=Math.max(0,a+offset);y=Math.min(n,b+offset)}
+ put("cover",demo?(n?"Pause the recording":"Open a recording in step 2, pause it")+" on any frame and press Mark this frame. Or drag on the line, or type a time. The curve in step 1 is an example and does not limit it.":!covered(index)?"The curve does not cover this moment. It shows the first five minutes after the join.":{unknown:"Pick a point inside "+name+" since join. Drag on the line, type a time, or use the frame on screen. "+(sheet?"":"Which of these seconds were recorded is unknown until you choose frames.json."),all:"All of "+name+" since join is in the recording, at "+span(x,y)+".",none:"None of "+name+" since join is in the recording.",
+  part:"Only part of "+name+" since join is in the recording: "+span(x-(offset||0),y-(offset||0))+". Missing: "+[a+offset<0?span(a,-offset):"",b+offset>n?span(n-offset,b):""].filter(Boolean).join(" and ")+"."}[c.cover]);
+ drawLine(c);
+ if(mark.from!=="bad"&&!mark.typed)$("mark").value=m===null?"":String(m/1000);
+ $("mark").setAttribute("aria-invalid",mark.from==="bad"||mark.from!=="auto"&&n>0&&c.clip?.s!==undefined&&(m+offset<0||m+offset>n));$("lead").setAttribute("aria-invalid",lead===null);$("tail").setAttribute("aria-invalid",tail===null);
+ put("markNote",mark.from==="rec"?"Set from the recording. It stays on that frame if you change the offset.":mark.from==="auto"?"A starting point, not a finding. Move it to the moment you want to show. Type seconds or m:ss.":"Seconds or m:ss. Three decimals at most.");
+ range("selRec",c.clip?.s,c.clip?.e);range("selJoin",c.clip?.a,c.clip?.b);put("selLen",c.clip?secs(c.clip.b-c.clip.a):"-");
+ $("clipWhy").hidden=!three.length;list($("clipSays"),three.map(p=>p.text));$("fix").hidden=c.fix===null;if(c.fix!==null)put("fix","Move the clip to "+span(c.fix,c.fix+lead+tail)+" in the recording");
+ const line=$("caption").value,cp=captionProblem(line),w=cp?[]:wrap(line);$("caption").setAttribute("aria-invalid",!!cp);$("capNote").classList.toggle("bad",!!cp);
+ put("capNote",line.length+" of 54 characters."+(w.length?" On screen: "+w.join(" / "):""));
+ $("json").classList.toggle("off",!c.json);put("json",c.json||"The exact file appears here once everything above is valid.");
+ $("why").hidden=!c.bad.length;list($("why"),c.bad.length?["Saving is off.",...c.bad.map(p=>p.text)]:[]);$("save").disabled=!c.json;
+ put("preview",(rec&&rec.meta==="plays"&&ok?(played&&played===clipKey(c.clip)?"You played this exact clip.":"You have not played this clip yet."):"Nothing has been previewed"+(rec?".":", because no recording is open."))+(demo&&(!n||has(mark.bar))?" The interval comes from demo data, not from your players.":""));
+ const more=$("caption2").value,p2=captionProblem(more),two=c.cuts.length>1;$("second").hidden=!two;$("caption2").setAttribute("aria-invalid",!!p2);$("capNote2").classList.toggle("bad",!!p2);
+ put("capNote2",more.length+" of 54 characters."+(more&&!p2?" On screen: "+wrap(more).join(" / "):more?"":" Empty keeps the caption above."));
+ const open=ok&&!skew&&three.every(x=>x.soft)&&offset!==null&&!!c.clip&&film.readyState>0,boxed=!!(drawn||box.score||box.answer),four=c.bad.filter(x=>x.at===4),wrong=offset===null?"the join offset in step 2":"the clip in step 3";if(!open&&filming)stopFilm();$("bench").hidden=!open;
+ put("frameSays",open?"Pause on a frame and drag one box over the action and one over the score. The phone shows how the portrait render will look.":skew?"This recording has non-square pixels, so no boxes can be drawn on it. Convert it to square pixels first. Without boxes the whole picture is shown, as before.":marked?"Your boxes are kept. "+(ok?"Correct "+wrong+" to see them.":"Open the recording in step 2 to see them."):ok?"This opens once "+wrong+" is valid.":rec?.meta==="unplayable"?"This browser cannot play the recording, so no boxes can be drawn on it. Without boxes the whole picture is shown, as before.":"Optional. Open the recording in step 2 to drag a box over the action and one over the score. Without boxes the whole picture is shown, as before.");
+ $("frameWhy").hidden=!four.length;list($("frameWhy"),four.map(p=>p.text));
+ if(open){$("bench").style.setProperty("--ratio",pic[0]/pic[1]);const key=clipKey(c.clip)+"@"+(m+offset);if(key!==filmKey){filmKey=key;if(pick==="none"){pick="detail";note=""}stopFilm();filmTo(m+offset)}drawStage()}
+ const shot=$("saved");if(shot.dataset.for!==(c.json||""))shot.textContent="";
+ put("st1",(demo?"Demo data":"Your export")+(covered(index)?", "+stamp((index-1)*30)+" to "+stamp(index*30):""));put("st2",!sheet?"Needs frames.json":recordingProblem(s)&&s!=="checking"?"Wrong recording":offset===null?"Offset is not a time":"Offset "+(offset<0?"−":"")+secs(Math.abs(offset)));put("st3",three.length?"Needs a change":m===null?"-":(mark.from==="auto"?"Suggested: ":"")+clock(m)+" since join");put("stf",four.length?"Needs a change":two&&!box.answer?"The answer needs a box":!boxed?"Optional":reveal===null||!two?"Boxes drawn":"Boxes and answer");put("st4",c.json?"Ready":"Off until steps are valid");
+}
+
+/* Wiring */
+const chooser=(button,input,open)=>{$(button).onclick=()=>$(input).click();$(input).onchange=e=>{const f=e.target.files[0];if(f)open(f);e.target.value=""}};
+chooser("import","csv",async f=>{try{if(f.size>2000000)throw new Plain("Choose a single summary CSV under 2 MB.");display(parse(await f.text()),"Your local Roblox export")}catch(e){$("msg").textContent=(e instanceof Plain?e.message:"That file could not be read.")+" The previous chart is unchanged."}});
+chooser("pickSheet","sheet",openSheet);chooser("attach","media",openRecording);
+$("detach").onclick=()=>{closeRecording();render();$("attach").focus()};
+$("back").onclick=()=>{select(worst);$("chart").children[worst].focus({preventScroll:true})};
+$("reset").onclick=()=>{closeRecording();sheet=null;sheetError=lastId=sheetHint="";setOffset(0);own={};lead=2000;tail=4000;$("lead").value=2;$("tail").value=4;$("caption").value="";clearBoxes();display(seed,label)};
+$("offset").oninput=()=>{offset=readTime($("offset").value);sheetHint="";render()};
+let typed=false;$("offset").onchange=()=>{typed=document.activeElement!==$("offset");if(!typed)jump()}; /* Goes to the start of the bar, but not when he goes straight on to the player or to a button that takes its picture. */
+$("offset").onblur=e=>{if(typed&&!e.relatedTarget?.closest("#viewer,#markHere,#joinHere"))jump();typed=false};
+$("joinHere").onclick=()=>settle(v,()=>{if(usable()){setOffset(here());sheetHint="";render()}});
+const length=id=>{const t=readTime($(id).value);return t===null||t<0?null:t};
+$("lead").oninput=()=>{own.old=false;lead=own.lead=length("lead");render()};$("tail").oninput=()=>{own.old=false;tail=own.tail=length("tail");render()};
+$("mark").oninput=()=>{const t=readTime($("mark").value);mark=t===null?{from:"bad"}:{from:"join",t,typed:true};render()};
+$("mark").onchange=()=>showMark();
+$("markHere").onclick=()=>settle(v,()=>{if(usable()){mark={from:"rec",t:here()};render()}});
+function showMark(){const m=markAt();if(m===null||!usable()||offset===null)return;const t=m+offset;if(t>=0&&t<=rec.length){stopClip();v.pause();aim(t)}}
+function slide(t){const [a,b]=bounds();t=within(Math.round(t/100)*100,index===11?a+100:a,index===0?b-100:b); /* 0:00 and 5:00 themselves belong to the curve. */mark=usable()&&offset!==null?{from:"rec",t:t+offset}:{from:"join",t};render();showMark()}
+$("line").onpointerdown=e=>{if(e.button)return;e.preventDefault();$("line").focus();$("line").setPointerCapture(e.pointerId);drag(e)};
+$("line").onpointermove=e=>{if($("line").hasPointerCapture(e.pointerId))drag(e)};
+function drag(e){const r=$("line").getBoundingClientRect(),w0=+$("line").dataset.w0,w1=+$("line").dataset.w1;slide(w0+(e.clientX-r.left)/r.width*(w1-w0))}
+$("line").onkeydown=e=>{const [a,b]=bounds(),m=markAt()??a,to={ArrowRight:m+100,ArrowUp:m+100,ArrowLeft:m-100,ArrowDown:m-100,PageUp:m+1000,PageDown:m-1000,Home:a,End:b}[e.key];if(to!==undefined){e.preventDefault();slide(to)}};
+$("fix").onclick=()=>{const c=check();if(c.fix===null)return;const t=c.m+offset; /* The marked frame stays the mark, and before and after change for it alone. A mark outside the recording has no frame, so it moves. */
+ if(t<0||t>whole())mark={from:"join",t:c.fix+lead-offset};else{mark={...mark,held:t};tail=c.fix+lead+tail-t;lead=t-c.fix;$("lead").value=String(lead/1000);$("tail").value=String(tail/1000)}render();showMark();$("line").focus()};
+for(const [id,d] of [["prev",-1],["next",1]])$(id).onclick=()=>{if(usable()){stopClip();step(v,d)}};$("play").onclick=playClip;$("caption").oninput=render;
+v.ontimeupdate=v.onseeking=()=>{if(rec){now=here();drawHead()}};
+follow(v,()=>{if(rec){now=here();drawHead()}});follow(film,()=>drawStage());v.onplay=stopFilm;
+$("filmPlay").onclick=playFilm;for(const [id,d] of [["filmPrev",-1],["filmNext",1]])$(id).onclick=()=>{stopFilm();step(film,d,...ends())};
+$("scrub").oninput=()=>{stopFilm();filmTo(state.clip.from+$("scrub").value*half()*2000)};
+$("reveal").onclick=()=>settle(film,()=>{const on=!film.paused;stopFilm();reveal=here(film);pick="detail";note="";if(on)filmTo(reveal);render();table.focus({preventScroll:true})});
+$("pickAction").onclick=()=>{pick="action";note="";drawStage()};
+$("pickScore").onclick=()=>{note="";stopFilm();if(reveal!==null&&reveal<=state.clip.from){pick="none";note="This clip starts after the answer appears, so the score box is not used."}else{pick="detail";if(late())filmTo(Math.max(state.clip.from,reveal-1000))}drawStage()};
+$("pickAnswer").onclick=()=>{note="";stopFilm();if(reveal===null)note="Go to the frame where the answer appears, then press the white button.";else if(reveal>=state.clip.to){pick="none";note="This clip ends before the answer appears. Change the clip in step 3, or move the answer."}else{pick="detail";if(!late())filmTo(reveal)}drawStage()};
+const without=what=>{note="";if(what==="action")drawn=null;else box[what]=null;if(what==="answer")reveal=null;fitAction();render();table.focus({preventScroll:true})};
+$("dropAction").onclick=()=>{pick="action";without("action")};$("dropScore").onclick=()=>without("score");$("dropAnswer").onclick=()=>without("answer");
+const spot=e=>{const r=table.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map((n,i)=>within(Math.round(n*pic[i]),0,pic[i]))};
+const grab=(p,k,grip)=>({k,grip,from:p,was:grip?box[k]:null,before:{drawn,box:{...box}},moved:false}),letGo=()=>{({drawn,box}=hold.before);hold=null;note="";render()};
+table.onpointerdown=e=>{if(e.button||!e.isPrimary)return;if(hold)letGo();e.preventDefault();table.focus({preventScroll:true});stopFilm();
+ if(pick==="none"){const b=e.target.closest(".bx");if(b){pick=b.dataset.box;note=""}return drawStage()}note="";
+ if(kind()!=="action"&&largest()[1]<24){pick="action";note="The whole picture leaves no room for another box.";return drawStage()}
+ hold={...grab(spot(e),kind(),e.target.dataset.grip||(e.target.closest(".bx")?"move":"")),x:e.clientX,y:e.clientY};table.setPointerCapture(e.pointerId)};
+table.onpointermove=e=>{if(hold&&!e.buttons)return table.onpointerup(e); /* The release went to another window. */
+ if(!hold||!table.hasPointerCapture(e.pointerId)||!hold.moved&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)<5)return;hold.moved=true;shape(spot(e));render()};
+table.onpointerup=e=>{if(!hold)return;const {k,moved,before,from}=hold;hold=null;
+ if(moved){if(k==="action"&&!before.drawn&&!box.score)pick="detail"}
+ else{const other=k==="action"?late()?"answer":"score":"action",b=box[other];if(b&&from.every((n,i)=>n>=b[i]&&n<=b[i]+b[i+2]))pick=other==="action"?other:"detail";else if(!box[k])note="Press and hold, then drag."}render()};
+table.onpointercancel=()=>{if(hold)letGo()};
+table.onkeydown=e=>{const k=kind(),d={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];if(e.key==="Escape"&&hold){e.preventDefault();return letGo()}
+ if(!d||hold)return;e.preventDefault();if(k==="none")return;if(!box[k]){note="Draw this box with the mouse first.";return drawStage()}stopFilm();hold=grab([0,0],k,e.shiftKey?d[0]?"e":"s":"move");shape(d);hold=null;render()};
+$("caption2").oninput=render;addEventListener("resize",()=>drawStage());
+$("save").onclick=()=>{const c=check();if(!c.json)return;const u=URL.createObjectURL(new Blob([c.json],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="cuts.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+ $("saved").dataset.for=c.json;$("saved").textContent="Saved to your downloads. Next, open Pickcut’s Render.cmd and choose the same recording, then this file."+(state.cuts.some(k=>k.focus||k.detail)?" Answer Yes to portrait to use your boxes.":"")};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("prompt").value);$("copy").textContent="Prompt copied"}catch{$("details").open=true;$("prompt").select();$("copy").textContent="Press Ctrl+C to copy"}};
+document.ondragover=document.ondrop=e=>e.preventDefault();
+display(seed,label)
+</script></html>

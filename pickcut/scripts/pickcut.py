@@ -17,9 +17,10 @@ def inspect(source):
     src=Path(source).expanduser().resolve(strict=True)
     if not src.is_file() or src.suffix.lower() not in ('.mkv','.mov','.mp4','.m4v','.webm','.avi'):
         raise ValueError('Pick a local MP4, MOV, MKV, WebM, M4V or AVI recording.')
-    raw=json.loads(run(['ffprobe','-v','error','-protocol_whitelist','file','-select_streams','v:0','-show_entries','stream=duration,width,height:format=duration','-of','json',src]))
-    stream=raw['streams'][0]
-    dur=float(stream.get('duration',raw['format'].get('duration',0)))
+    raw=json.loads(run(['ffprobe','-v','error','-protocol_whitelist','file','-select_streams','v:0','-show_entries','stream=start_time,duration,width,height:format=start_time,duration','-of','json',src]))
+    stream,file=raw['streams'][0],raw['format']
+    dur=float(stream.get('duration',file.get('duration',0)))
+    if 'duration' in stream:dur+=float(stream.get('start_time',0))-float(file.get('start_time',0))     # up to the end of the picture, which may start after the sound
     if not 1<=dur<=7200:
         raise ValueError("Use a recording between 1 second and 2 hours long.")
     with src.open('rb') as f:
@@ -65,6 +66,12 @@ def prompt(dur,token):
             'maximum 42 characters. No hype or invented facts. Name the actual choice. Give me time to pick. '
             'Keep the action and the visible result. The sheet only samples moments, so leave handles for review. '
             'If you cannot see a payoff, return {"id":"'+token+'","cuts":[]}.')
+def nature(src):
+    """Where the recording's own clock starts, because every time in Pickcut counts from there, and whether its pixels are square."""
+    d=json.loads(run(['ffprobe','-v','error','-protocol_whitelist','file','-select_streams','v:0','-show_entries','format=start_time:stream=sample_aspect_ratio','-of','json',src]))
+    a,_,b=d['streams'][0].get('sample_aspect_ratio','').partition(':')
+    known=a.isdigit() and b.isdigit() and int(a) and int(b)
+    return float(d['format'].get('start_time',0)),not known or .99<int(a)/int(b)<1.01
 def board(source,folder):
     src,dur,token=inspect(source)
     path=Path(folder).resolve()
@@ -85,6 +92,9 @@ def board(source,folder):
         run(pre(src)+['-vf',vf,'-frames:v','1','-q:v','2','board.jpg'],tmp)
         sheet=(tmp/'board.jpg').read_bytes()
     meta={'id':token,'duration':math.floor(dur*1000)/1000,'times':times,'ask':prompt(dur,token)}
+    start,square=nature(src)     # Bridge.html has to know both, and most recordings start at 0 with square pixels.
+    if start>0:meta['start']=start
+    if not square:meta['square']=False
     html=(HERE/'review.html').read_text(encoding='utf8').replace('__DATA__',json.dumps(meta)).replace('__SHEET__',base64.b64encode(sheet).decode())
     path.mkdir(exist_ok=True,parents=True)
     (path/'frames.jpg').write_bytes(sheet)
@@ -132,28 +142,35 @@ def clock(src,rows):
     A shot opens on its start frame, stops before its end frame and lasts the time between those two frames, to the
     nearest 30th of a second. So a shot that begins where another ended repeats no frame and skips none.
     Frame times come from the recording itself and the seek lands early, so neither a rounded time, the frame rate
-    nor the seek can move a cut. With no frame near a cut the picture is standing still: the time stays as written."""
+    nor the seek can move a cut. Inside a still picture, where no frame is near, the time stays as written."""
     def ask(*what):
         return json.loads(run(['ffprobe','-v','error','-protocol_whitelist','file','-select_streams','v:0','-of','json',*what,src]))
-    zero=float(ask('-show_entries','format=start_time')['format'].get('start_time',0))
+    zero=nature(src)[0]
     cuts=sorted({row[k] for row in rows for k in ('start','end')})
     spans=','.join(f'{max(0,t-1)+zero:.6f}%{t+1+zero:.6f}' for t in cuts)
-    packets=ask('-show_entries','packet=pts_time,flags','-read_intervals',spans)['packets']
-    frames=sorted({round(float(p['pts_time'])-zero,6) for p in packets if 'pts_time' in p and 'D' not in p['flags']})
+    packets=ask('-show_entries','packet=pts_time,dts_time,flags','-read_intervals',spans)['packets']
+    # An AVI only says when to decode a frame. FFmpeg shows it at that time.
+    frames=sorted({round(float(p.get('pts_time') or p['dts_time'])-zero,6) for p in packets if 'D' not in p['flags'] and ('pts_time' in p or 'dts_time' in p)})
     def nearest(t):
-        near=min(frames,key=lambda f:(round(abs(f-t),4),-f),default=t)
-        return near if abs(near-t)<1/60+.0001 else t
+        k=sum(f<=t for f in frames)
+        sides=frames[max(0,k-1):k+1]
+        if 1<k==len(frames):sides.append(2*frames[-1]-frames[-2])     # the end of the recording is where its next frame would be
+        if len(sides)<2:return next((f for f in sides if abs(f-t)<1/60),t)
+        near=min(sides,key=lambda f:(round(abs(f-t),4),-f))
+        gap=sides[1]-sides[0]     # more than a 15th of a second is a still picture
+        return near if abs(near-t)<(gap/2 if gap<.0677 else 1/60)+.0001 else t
     shots=[]
     for row in rows:
         a,b=nearest(row['start']),nearest(row['end'])
         shown=max((f for f in frames if f<=a),default=a)
         slack=min(1/60,(min((f for f in frames if f>a),default=a+1)-a)/2)
-        seek=max(0,min(a-1,shown-.001))
+        seek=min(a-1,shown-.001)
+        if seek<.5:seek=None     # close to the start FFmpeg reads from the start: some files cannot be searched there
         n=max(1,math.floor((b-a)*30+.5001))
         # Output frame k shows the newest source frame at or before a + k/30 + slack. Frames from b on are removed first.
-        zeroed,stop=round((a-seek+slack)*1e6),round((b-a-slack-.001)*1e6)
-        shots.append((f'{seek:.6f}',n,f'settb=AVTB,setpts=PTS-{zeroed},trim=end_pts={stop},fps=30:start_time=0:round=up,'
-                                      f'tpad=stop={n}:stop_mode=clone,trim=end_frame={n}'))
+        zeroed,stop=round((a-(seek or 0)+slack)*1e6),round((b-a-slack-.001)*1e6)
+        shots.append((seek and f'{seek:.6f}',n,f'settb=AVTB,setpts=PTS-{zeroed},trim=end_pts={stop},fps=30:start_time=0:round=up,'
+                                               f'tpad=stop={n}:stop_mode=clone,trim=end_frame={n}'))
     return shots
 
 def render(source,plan,output,style='source',brand='PICKCUT'):

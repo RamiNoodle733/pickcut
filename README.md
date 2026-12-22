@@ -12,6 +12,8 @@ The assistant chooses the timing and framing. The guide works locally with Pytho
 
 **[Download Pickcut](https://github.com/RamiNoodle733/pickcut/releases/latest/download/pickcut-for-agents.zip)** · [See the prompt in action](PLAYBOOK.md) · [Get the finished MP4](example/Answer.mp4)
 
+**New in 0.2.0:** pause on a frame and draw the boxes yourself in a page on your own computer. No AI assistant, CSV or coordinates needed. [Read how](DESKTOP.md) · [Download the desktop ZIP](https://github.com/RamiNoodle733/pickcut/releases/latest/download/pickcut-desktop.zip)
+
 ## Try it in ten seconds of footage
 
 1. Extract the ZIP. You'll need Python 3.10+, FFmpeg with `drawtext` and `libx264`, and ffprobe on your PATH. No pip packages required.
@@ -47,6 +49,8 @@ The [agent instructions](pickcut/SKILL.md) walk through a sheet of sampled frame
 In the [example edit](example/cuts%20counting.json), `focus` keeps the puzzle visible. At 15.167 seconds in the [recording](example/Counting%20recording.mp4), `detail` switches from the timer to the answer. Both rectangles use fractions of the full frame in the order `[left, top, width, height]`. Tweak either box and rerun the command above. [Compare the frames](example/Comparison.jpg).
 
 - The portrait export is a **silent 1080 × 1920 MP4 at 30 fps**. Each edit supports up to 24 shots and 90 seconds.
+- A start or an end in `cuts.json` means the nearest frame of the recording, and halfway between two frames means the later one. A shot stops before its end frame.
+- The boxes stand still during a shot, and a very small score comes out large but soft. [More limits](DESKTOP.md#limits).
 - Sampled frames can miss a quick change. Check the export around the reveal. The scripts make no model calls. Your assistant may send frames to its provider, so choose recordings accordingly.
 - For a folder of recordings, `python -B pickcut/scripts/library.py ingest "raw" "library"` caches frame sheets for reuse.
 
@@ -56,5 +60,7 @@ In the [example edit](example/cuts%20counting.json), `focus` keeps the puzzle vi
 python -B pickcut/scripts/test_pickcut.py
 python -B pickcut/scripts/test_frames.py
 ```
+
+The second one makes numbered recordings and checks which frame every shot opens on. It takes about three minutes.
 
 Made by [Rami Abdelrazzaq](https://github.com/RamiNoodle733) · A2-OZOLL

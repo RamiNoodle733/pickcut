@@ -124,11 +124,11 @@ class Frames(unittest.TestCase):
         """A time taken from a frame means that frame at any rate, and a join repeats and skips nothing there either."""
         uneven="settb=1/90000,setpts='N*1500+mod(N*N*7919,900)'"
         for name,rate,step,extra in (('sixty.mp4','60',3,()),('ntsc.mp4','30000/1001',1,()),('milliseconds.mkv','60000/1001',3,()),
-                                     ('late start.mkv','30',1,('-output_ts_offset','0.4')),
+                                     ('late start.mkv','30',1,('-output_ts_offset','0.4')),('sixty.avi','60',3,('-bf','0')),
                                      ('uneven.mp4','60',4,('-vf',uneven,'-fps_mode','vfr','-enc_time_base','1/90000','-video_track_timescale','90000'))):
             src=record(self.tmp/name,900,rate,*extra)
-            raw=json.loads(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','packet=pts_time:format=start_time','-of','json',str(src)],capture_output=True,check=True).stdout)
-            times=sorted(float(p['pts_time'])-float(raw['format']['start_time']) for p in raw['packets'])
+            raw=json.loads(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','packet=pts_time,dts_time:format=start_time','-of','json',str(src)],capture_output=True,check=True).stdout)
+            times=sorted(float(p.get('pts_time') or p['dts_time'])-float(raw['format']['start_time']) for p in raw['packets'])
             picks=[31+73*k for k in range(12)]
             joined=[round(times[n],3) for n in picks]
             counts=[math.floor((times[m]-times[n])*30+.5001) for n,m in zip(picks,picks[1:])]
@@ -140,6 +140,47 @@ class Frames(unittest.TestCase):
                     self.assertEqual(firsts,picks[:-1],f'{name}: wrong first frames in the {how} clip')
                     steps={y-x for x,y in zip(got,got[1:])}
                     self.assertTrue(min(steps)>=1 and max(steps)<=step,f'{name}, {how}: steps between frames {sorted(steps)}')
+
+    def test_picture_that_starts_after_the_sound(self):
+        """Some recorders write the picture a moment after the sound. Its last frames can be cut like all the others."""
+        plain=record(self.tmp/'plain.mp4',300,'30'); sound=['-f','lavfi','-t','10','-i','anullsrc=r=48000:cl=stereo','-map','0:v','-map','1:a','-c:a','aac']
+        for name,before,after in (('delayed.mp4',['-itsoffset','0.05'],['-c:v','copy']),
+                                  ('fragments.mp4',[],['-c:v','libx264','-crf','12','-bf','2','-movflags','frag_keyframe+empty_moov+default_base_moof'])):
+            src=self.tmp/name
+            subprocess.run(['ffmpeg','-v','error',*before,'-i',str(plain),*sound,*after,str(src)],check=True)
+            raw=json.loads(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','packet=pts_time:format=start_time','-of','json',str(src)],capture_output=True,check=True).stdout)
+            times=sorted(float(p['pts_time'])-float(raw['format']['start_time']) for p in raw['packets'])
+            self.assertEqual(len(times),300)
+            self.assertGreater(times[0],.03)
+            for how in ('source','reframe'):
+                with self.subTest(recording=name,renderer=how):
+                    self.assertEqual(self.shown(src,[(round(times[0],3),round(times[15],3)),(round(times[270],3),round(times[-1]+1/30-.0005,3))],how),[*range(15),*range(270,300)])
+
+    def test_close_to_the_start(self):
+        """FFmpeg cannot search the first moments of some files, such as an AVI with reordered frames. The clip still has to begin there."""
+        src=record(self.tmp/'reordered.avi',300,'60','-bf','2')
+        for how in ('source','reframe'):
+            got=self.shown(src,[(1.017,1.5),(1.5,2)],how)
+            self.assertEqual(len(got),30)
+            self.assertLess(got[0],62)
+            self.assertLessEqual({y-x for x,y in zip(got,got[1:])},{1,2,3})
+
+    def test_slow_recordings(self):
+        """Frames lie further apart than one thirtieth of a second there. Between two of them the rule is still the nearest, halfway the later."""
+        for rate in (25,24,20,15):
+            src=record(self.tmp/f'slow {rate}.mp4',60*rate,str(rate))
+            steps=math.ceil(1000/rate)
+            starts=[round(k+1+k*steps/11/1000,3) for k in range(12)]
+            cuts=[(t,round(t+.4+k%7/1000,3)) for k,t in enumerate(starts)]+[(59.4,60)]
+            for how in ('source','reframe'):
+                with self.subTest(frames_per_second=rate,renderer=how):
+                    got,at=self.shown(src,cuts,how),0
+                    for a,b in cuts:
+                        first,after=frame(a,rate),frame(b,rate)
+                        n=math.floor(Fraction(after-first,rate)*30+Fraction(1,2))
+                        self.assertEqual((got[at],got[at+n-1]),(first,after-1),f'{a} to {b}')
+                        at+=n
+                    self.assertEqual(len(got),at)
 
 if __name__=='__main__':
     if len(sys.argv)>1 and Path(sys.argv[1]).is_dir(): FOLDER=Path(sys.argv.pop(1)).resolve()

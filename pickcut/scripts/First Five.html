@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>First Five · A2-OZOLL</title>
+<style>
+*{box-sizing:border-box}body{background:#eeeee8;color:#17191a;margin:0;font:16px/1.45 "Segoe UI",sans-serif;--blue:#224bd6}main{margin:auto;max-width:1220px;padding:24px 5% 65px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #a2a4a0;padding-bottom:18px;margin-bottom:44px}
+svg{vertical-align:middle;margin-right:9px}small,.mono,output{font:600 12px/1.45 Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}header small{letter-spacing:.15em}
+h1{font-weight:650;letter-spacing:-.065em;font-size:clamp(44px,6vw,86px);line-height:1;margin:14px 0 20px;max-width:14ch}h2{font-size:25px;line-height:1.2;letter-spacing:-.04em;margin:10px 0}p{max-width:55ch;margin:10px 0 22px;color:#505455}b{font-weight:650}a{color:inherit}button,label.file{font:600 14px "Segoe UI",sans-serif;background:transparent;color:inherit;border:1px solid #afb2af;border-radius:7px;padding:10px 15px;cursor:pointer}button:hover,label.file:hover{outline:2px solid var(--blue)}.primary{background:#151718!important;color:#fff!important;border-color:#151718!important}
+.top{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:end}.kpi{font-size:clamp(52px,6vw,86px);font-weight:600;letter-spacing:-.055em;line-height:1.15}aside{padding:26px 28px;background:#171b20;color:#fafaf4;border-radius:14px}aside p{font-size:15px;color:#d9ddde;margin-bottom:0}aside small{color:#bac9ff}#badge,#range{color:var(--blue)}
+figure{margin:34px 0 25px;padding:24px;background:#fff;border-radius:12px}#chart{display:flex;align-items:end;height:224px;gap:5px;margin:21px 0 0;border-bottom:2px solid #141719;background:repeating-linear-gradient(to bottom,#e8eae7 0,#e8eae7 1px,transparent 1px,transparent 25%)}
+#chart button{position:relative;background:#c4d1f9;border-radius:4px 4px 0 0;border:0;min-height:2px;padding:0;flex:1}#chart button.active{background:#224bd6}#chart button:hover{background:#7f99ee;outline:none}#chart button span{position:absolute;bottom:100%;padding-bottom:4px;left:0;width:100%;text-align:center;font:600 13px Consolas,monospace;color:#142365}
+#ticks{display:flex;gap:5px;padding-top:7px}#ticks div{flex:1;width:0;text-align:center;font:13px Consolas,monospace;color:#595d5d}
+section{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:12px}article{border-top:1px solid #989c9c;padding-top:15px}details{margin-top:22px}summary{cursor:pointer;font-weight:600}textarea{background:white;color:#202224;border:1px solid #a5aaaa;padding:12px;width:100%;font:15px/1.48 "Segoe UI";min-height:180px;border-radius:6px}video{display:block;max-width:100%;max-height:45vh;border-radius:5px;margin:12px 0}video[hidden]{display:none}.note{font-size:14px;color:#484d4e}input[type=number]{padding:7px;width:85px;border:1px solid #adb3ae;font:inherit;background:#fbfbfa}#msg{color:#9b361c;margin:8px 0}footer{border-top:1px solid #b0b4af;padding-top:12px;margin-top:34px}
+@media(max-width:770px){main{padding:18px 4% 42px}header{margin-bottom:24px}.top,section{display:block}article{margin-top:22px}figure{padding:13px;margin-top:19px}#chart{height:148px;gap:2px}#ticks{gap:2px}#ticks div,#chart button span{font-size:10px}#chart button:not(.active) span{visibility:hidden}nav{gap:6px}button,label.file{font-size:13px;padding:10px}aside{padding:17px}small,output{font-size:11px}}
+</style>
+<main><header><small><svg width="27" height="27" viewBox="0 0 216 216" aria-hidden="true"><path d="M17 16 C60 32 142 58 178 91 C207 117 205 150 183 174 C164 195 135 204 113 190 C94 178 87 156 73 146 C62 139 54 142 47 149 Q35 162 28 148 C20 132 17 75 17 16 Z" fill="#181919"/></svg>A2-OZOLL &nbsp;/&nbsp; FIRST FIVE</small>
+<nav><button id="import" class="primary">Open Roblox CSV</button><input id="csv" hidden type="file" accept=".csv,text/csv"><button id="reset">Reset</button></nav></header>
+<div class="top"><div><small id="badge"></small><h1>Where did players leave?</h1><p id="summary"></p></div><aside><small>Largest drop in the first five minutes</small><div class="kpi" id="worst"></div><p id="loss"></p></aside></div>
+<div id="msg" role="alert"></div>
+<figure><div class="line"><small>New players still playing</small><output id="range"></output></div><div id="chart" aria-label="Share of new players remaining by timestamp"></div><div id="ticks" aria-hidden="true"></div></figure>
+<section><article><small>01 &nbsp; / &nbsp; Inspect a moment</small><h2 id="choice"></h2><p id="explain"></p>
+<nav><button id="attach">Open gameplay</button><input id="media" type="file" accept="video/*" hidden><label class="note">Join at <input type="number" min="0" step="0.1" id="offset" value="0" aria-label="Seconds until player joins"> s</label></nav>
+<video id="video" controls muted hidden playsinline></video><p class="note" id="videoNote">Select any blue bar to inspect that interval. An optional recording lets you jump to the same second in a representative run. This curve cannot tell you why a person left.</p></article>
+<article><small>02 &nbsp; / &nbsp; Hand off one experiment</small><h2>Give your AI the timing.</h2><p>Copy only the numbers and your question. The game ID, file name, recording and original CSV stay here.</p><button class="primary" id="copy">Copy experiment prompt</button>
+<details id="details"><summary>Read or edit the prompt</summary><textarea id="prompt" aria-label="Experiment prompt"></textarea></details></article></section>
+<footer><details><summary>Where do I get this CSV?</summary><p>In Roblox Creator Hub, open your experience, choose Analytics, then Engagement. In “New user first session retention”, use More options, then Download CSV. Use the total curve with 30-second intervals and no extra breakdowns. Export dates are your choice.</p><p>Numbers show the share of the original group still playing. The largest drop subtracts adjacent percentages, in percentage points. The last visible point is five minutes. Two runs can have identical curves for entirely different reasons.</p></details>
+<p class="note">Runs locally. No sign-in, analytics scripts or server. Select a new file to replace the example.</p></footer>
+</main>
+<script>
+"use strict";
+const seed=[1,0.94,0.83,0.79,0.76,0.69,0.5,0.46,0.41,0.39,0.34], label="Demo data / Open your export", $=i=>document.getElementById(i), v=$("video"), percent=n=>(100*n).toFixed(2)+"%", stamp=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+let series,index,worst,videoURL,created=false;
+function parse(text){
+ const rows=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim()).map(s=>s.split(",").map(c=>c.trim().replace(/^"|"$/g,"")));
+ const i=rows.findIndex(r=>r[1]==='Seconds Since Start'&&r[2]==='New user first session retention');
+ if(i<0)throw Error("Use the New user first session retention CSV from Engagement.");
+ const values=rows.slice(i+1).filter(r=>r[0]==="% still playing");
+ if(values.length<11)throw Error("This export needs the full first five minutes.");
+ let points=[];
+ for(const r of values){const n=Number(r[1]),x=Number(r[2]);if(!r[1]||!r[2]||r.length!==3||n!==points.length*30||!Number.isFinite(x)||x<0||x>1||x>(points.at(-1)??1)||(!points.length&&x!==1))throw Error("Use one total curve with 30-second steps and fractions from 0 to 1.");points.push(x)}
+ return points.slice(0,11)
+}
+function select(i){
+ index=i;let a=(i-1)*30,b=i*30,diff=(series[i-1]-series[i])*100;
+ [...$("chart").children].forEach((elem,j)=>{elem.classList.toggle("active",j===i);elem.setAttribute("aria-pressed",j===i)});
+ $("choice").textContent=stamp(a)+" to "+stamp(b);$("range").textContent=stamp(b)+"  /  "+percent(series[i])+" still playing";
+ $("explain").textContent="The share still here went from "+percent(series[i-1])+" to "+percent(series[i])+". That is a drop of "+diff.toFixed(2)+" percentage points.";
+ $("prompt").value="I am improving the first five minutes of a Roblox game. The fraction of new players remaining at 30-second intervals starting at join is "+series.map(percent).join(", ")+". Focus on "+stamp(a)+" to "+stamp(b)+". Ask me for the exact actions a player sees in that window if you cannot see them. Separate observations from hypotheses. Suggest one reversible change to try privately. Describe what the player does before and after, give one success metric and one way the result might mislead us. No publishing or spending.";
+ $("copy").textContent="Copy experiment prompt";seek();
+}
+function seek(){
+ if(!created||!Number.isFinite(v.duration))return;
+ const offset=Number($("offset").value);let when=(index-1)*30+offset;v.pause();
+ if(!Number.isFinite(when)||offset<0||when>=v.duration){$("videoNote").textContent="This interval is outside the recording. Check the join offset.";return}
+ v.currentTime=when;$("videoNote").textContent="Jumped to "+when.toFixed(1)+" seconds. The footage is a comparison run, not a recording of the players in the curve.";
+}
+function display(values,title){
+ series=values;worst=1;
+ for(let j=2;j<values.length;j++)if(values[j-1]-values[j]>values[worst-1]-values[worst]+1e-10)worst=j;
+ $("badge").textContent=title;$("msg").textContent="";
+ $("worst").textContent=stamp((worst-1)*30)+" – "+stamp(worst*30);
+ $("loss").textContent=percent(series[worst-1])+" were playing at the start of this interval. "+percent(series[worst])+" remained 30 seconds later.";
+ const half=values.findIndex(x=>x<=.5);
+ $("summary").textContent=(half<0?"More than half stayed for five minutes.":"The first reading at or below half was at "+stamp(half*30)+".")+" At 5:00, "+percent(values[10])+" were still playing.";
+ $("chart").replaceChildren();$("ticks").replaceChildren();
+ values.forEach((x,i)=>{let b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('div');b.style.height=(x*100)+"%";b.title=stamp(i*30)+" · "+percent(x);b.setAttribute('aria-label',b.title);s.textContent=Math.round(x*100)+"%";t.textContent=stamp(i*30);b.append(s);b.onclick=()=>select(i||1);$("chart").append(b);$("ticks").append(t)});
+ select(worst);
+}
+$("csv").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2000000)throw Error("Choose a single summary CSV under 2 MB.");let data=parse(await f.text());display(data,"Your local Roblox export")}catch(e){$("msg").textContent=e.message+" The previous chart is unchanged."}finally{$("csv").value=""}};
+$("import").onclick=()=>$("csv").click();$("reset").onclick=()=>{v.pause();v.removeAttribute("src");v.load();if(videoURL)URL.revokeObjectURL(videoURL);created=false;v.hidden=true;$("media").value="";$("offset").value=0;$("videoNote").textContent="Open a recording to inspect the selected interval.";display(seed,label)};
+$("attach").onclick=()=>$("media").click();$("offset").onchange=seek;
+$("media").onchange=e=>{const f=e.target.files[0];if(!f)return;if(videoURL)URL.revokeObjectURL(videoURL);created=false;videoURL=URL.createObjectURL(f);v.onloadedmetadata=()=>{created=true;v.hidden=false;seek()};v.onerror=()=>{$("videoNote").textContent="This browser could not play your file. Try H.264 MP4."};v.src=videoURL};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("prompt").value);$("copy").textContent="Prompt copied"}catch{$("details").open=true;$("prompt").select();$("copy").textContent="Press Ctrl+C to copy"}};
+display(seed,label)
+</script></html>
